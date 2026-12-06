@@ -1,0 +1,21 @@
+#!/bin/sh
+# auto/config — Polvo OS 0.1 Live (Debian 13 Trixie, amd64).
+# Executado por `lb config` (e por scripts/build-local.sh).
+# Não edite config/* gerado à mão: edite este arquivo e rode `lb config` de novo.
+set -e
+
+lb config noauto \
+    --mode debian \
+    --architectures amd64 \
+    --distribution trixie \
+    --binary-images iso-hybrid \
+    --debian-installer live \
+    --debian-installer-gui true \
+    --archive-areas "main contrib non-free non-free-firmware" \
+    --apt-recommends false \
+    --firmware-chroot true \
+    --firmware-binary true \
+    --bootappend-live "boot=live components persistence" \
+    --iso-application "Polvo OS" \
+    --iso-publisher "Polvo OS Project" \
+    --iso-volume "POLVO_OS"

@@ -1,0 +1,92 @@
+# Polvo OS — Build Polvo OS (ISO 0.1 Live)
+#
+# Como funciona: você altera o projeto no Termux, envia ao GitHub,
+# o Actions inicia o Debian Trixie, o live-build monta o sistema e
+# a ISO + SHA256 saem como artefatos.
+#
+# ATENÇÃO — `--privileged` é PROVISÓRIO, não um requisito comprovado.
+# Ele desliga de uma vez capabilities, controle de dispositivos,
+# seccomp e AppArmor — não deve ser tratado como otimização nem como
+# requisito universal. O que falta provar (plano de teste A/B, após
+# o primeiro build verde):
+#   1. rodar o workflow SEM `options:` e registrar o erro exato
+#      (se falhar, em qual etapa: mount do chroot? loop? mksquashfs?);
+#   2. tentar a alternativa menos permissiva, com capabilities
+#      e dispositivos explícitos, ex.:
+#        options: --cap-add SYS_ADMIN --cap-add MKNOD
+#                 --device /dev/loop-control --device /dev/loop0
+#                 --security-opt seccomp=unconfined
+#      e registrar se o build passa;
+#   3. só manter `--privileged` se a alternativa falhar, documentando
+#      o erro que a inviabiliza. Outra rota a avaliar é não usar
+#      container (runner VM com Debian self-hosted), que evita o
+#      problema — mas troca o custo de segurança pelo custo de manter
+#      um runner próprio.
+# Até lá, `--privileged` fica como candidato, não como decisão.
+name: Build Polvo OS
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'auto/**'
+      - 'config/**'
+      - '.github/workflows/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    container:
+      image: debian:trixie
+      options: --privileged
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            live-build \
+            debootstrap \
+            squashfs-tools \
+            xorriso \
+            isolinux \
+            syslinux-common \
+            grub-pc-bin \
+            grub-efi-amd64-bin \
+            dosfstools \
+            mtools \
+            ca-certificates \
+            git
+
+      - name: Validate configuration
+        run: |
+          lb config
+
+      - name: Build ISO
+        run: |
+          lb build
+
+      - name: Generate checksum
+        run: |
+          sha256sum live-image-amd64.hybrid.iso \
+            > SHA256SUMS
+
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: polvo-os-amd64
+          path: |
+            live-image-amd64.hybrid.iso
+            SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

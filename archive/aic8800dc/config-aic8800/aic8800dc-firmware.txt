@@ -1,0 +1,30 @@
+# Manifesto do firmware AIC8800DC — shenmintao/aic8800d80, branch main,
+# commit 12ee411369f36330c57db7bb77e55a3a31792208 (2026-12-03).
+# Origem da lista: MODULE_FIRMWARE() em
+# drivers/aic8800/aicwf_firmware.h do driver unificado.
+# São os 22 arquivos de fw/aic8800DC/ — e SÓ eles são instalados
+# em /lib/firmware/aic8800DC/ pelo hook. A branch legacy-mcu1 tem os
+# MESMOS 22 nomes, mas o CONTEÚDO de 13 deles difere — por isso as
+# branches não podem ser misturadas (ver docs/wifi-aic8800dc.md).
+aic_powerlimit_8800dc.txt
+aic_powerlimit_8800dw.txt
+aic_userconfig_8800dc.txt
+aic_userconfig_8800dw.txt
+aic_userconfig_8800dw_u2.txt
+aic_userconfig_8800dw_w311.txt
+fmacfw_calib_8800dc_h_u02.bin
+fmacfw_calib_8800dc_u02.bin
+fmacfw_patch_8800dc_h_u02.bin
+fmacfw_patch_8800dc_ipc_u02.bin
+fmacfw_patch_8800dc_u02.bin
+fmacfw_patch_tbl_8800dc_h_u02.bin
+fmacfw_patch_tbl_8800dc_ipc_u02.bin
+fmacfw_patch_tbl_8800dc_u02.bin
+fw_adid_8800dc_u02.bin
+fw_adid_8800dc_u02h.bin
+fw_patch_8800dc_u02.bin
+fw_patch_8800dc_u02_ext0.bin
+fw_patch_8800dc_u02h.bin
+fw_patch_table_8800dc_u02.bin
+fw_patch_table_8800dc_u02h.bin
+lmacfw_rf_8800dc.bin

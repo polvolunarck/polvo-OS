@@ -1,0 +1,254 @@
+#!/bin/sh
+# 0100-install-aic8800.hook.chroot — Polvo OS
+#
+# Instala o driver Wi-Fi USB AIC8800DC no chroot do live-build, compilado
+# contra os headers EXATOS do kernel que vai para a ISO.
+#
+# Execução: live-build roda este hook dentro do chroot, como root, depois
+# de instalar os pacotes de config/package-lists/*.list.chroot.
+# Qualquer erro aqui (set -e) ABORTA o build — por desenho. Um módulo
+# compilado contra o kernel errado, ou ausente, nunca pode ir para a ISO
+# silenciosamente.
+#
+# Decisões (detalhes em docs/wifi-aic8800dc.md):
+#  - Fonte: shenmintao/aic8800d80 (unificado), NÃO shenmintao/aic8800dc.
+#    O aic8800dc está descontinuado; o último commit é só um redirect
+#    para o aic8800d80. O unificado suporta AIC8800DC (a69c:88dc),
+#    AIC8800DE (a69c:88de) e o TP-Link Archer TX1U Nano (3625:0110),
+#    que o aic8800dc NÃO suporta.
+#  - Commit pinado, via tarball + sha256. Nada de `git clone` da branch
+#    main sem pin.
+#  - Branch padrão: main (chip_mcu_id=0 / desconhecido). Se o hardware
+#    for chip_mcu_id=1, refaça o build com AIC8800_BRANCH=legacy-mcu1
+#    (ver docs/wifi-aic8800dc.md — os firmwares das branches DIFEREM).
+#  - Sem DKMS na imagem final: módulo pré-compilado aqui; as
+#    ferramentas de compilação são removidas ao fim do hook.
+#  - Firmware: SÓ fw/aic8800DC (22 arquivos). Não copiar fw/aic8800*
+#    inteiro — os outros chips (D80, D80N, DLN...) pesam ~6,6 MB e
+#    não são necessários para o AIC8800DC.
+#  - Módulos reais: aic8800_fdrv.ko e aic_load_fw.ko. Não existe
+#    módulo chamado "aic8800dc".
+#
+# Variáveis de ambiente (todas opcionais):
+#  AIC8800_BRANCH=main|legacy-mcu1        (padrão: main)
+#  AIC8800_KERNEL=6.12.117+deb13-amd64    (padrão: descoberto em /lib/modules)
+#  AIC8800_ALLOW_UNTESTED_KERNEL=1        (permite kernel fora da série 6.12.x;
+#                                          só use após revalidar a compilação)
+set -eu
+
+LOG=/var/log/aic8800-install.log
+REPO="https://github.com/shenmintao/aic8800d80"
+BRANCH="${AIC8800_BRANCH:-main}"
+SRC_DIR=/tmp/aic8800d80-src
+MODDESTDIR_REL="kernel/drivers/net/wireless/aic8800"
+
+# Commits pinados — verificados em 2026-12-06.
+# main:        12ee411369f36330c57db7bb77e55a3a31792208 (2026-12-03)
+# legacy-mcu1: 04a6ee95ef799ffaa74d9f1513ffffc1e942f327 (2026-11-30)
+case "$BRANCH" in
+    main)
+        COMMIT="12ee411369f36330c57db7bb77e55a3a31792208"
+        TARBALL_SHA256="fc33a4a7b513b94e4d5cabb16eb01f841de30209568f597c0d274a73a1f66d0d"
+        ;;
+    legacy-mcu1)
+        COMMIT="04a6ee95ef799ffaa74d9f1513ffffc1e942f327"
+        TARBALL_SHA256="f83b2c038b9407b0619338992cebf8389c0b9074866c1b61534063a38a5bbf1d"
+        ;;
+    *)
+        echo "ERRO: AIC8800_BRANCH inválido: '$BRANCH' (use main ou legacy-mcu1)" >&2
+        exit 1
+        ;;
+esac
+
+log() { echo "[aic8800] $*" | tee -a "$LOG"; }
+die() { echo "[aic8800] ERRO: $*" | tee -a "$LOG" >&2; exit 1; }
+
+# Log persistente: fica no sistema instalado e ajuda o diagnóstico.
+mkdir -p "$(dirname "$LOG")"
+: > "$LOG"
+log "início — branch=$BRANCH commit=$COMMIT"
+
+cleanup_src() { rm -rf "$SRC_DIR"; }
+trap cleanup_src EXIT
+
+# ---------------------------------------------------------------- kernel alvo
+# NUNCA usar `uname -r` aqui: dentro do chroot do live-build ele retorna
+# o kernel do HOST do GitHub Actions, não o kernel da ISO. O Makefile do
+# driver comete exatamente esse erro (KVER := $(shell uname -r)); por
+# isso passamos KVER/KDIR explicitamente em todas as chamadas de make.
+if [ -n "${AIC8800_KERNEL:-}" ]; then
+    KVER="$AIC8800_KERNEL"
+else
+    # Lista kernels amd64 instalados no chroot. Tem que haver exatamente um;
+    # mais de um é ambíguo e o build deve parar, não adivinhar.
+    set -- /lib/modules/*-amd64
+    if [ "$1" = "/lib/modules/*-amd64" ]; then
+        die "nenhum kernel *-amd64 encontrado em /lib/modules — verifique se linux-image-amd64 está em config/package-lists/polvo.list.chroot"
+    fi
+    if [ "$#" -ne 1 ]; then
+        die "mais de um kernel em /lib/modules ($*); fixe um com AIC8800_KERNEL=<versão>"
+    fi
+    KVER="$(basename "$1")"
+fi
+log "kernel alvo: $KVER"
+
+case "$KVER" in
+    6.12.*-amd64|6.12.*+deb13-amd64)
+        log "kernel na série 6.12.x do Debian Trixie — compatível (ver docs/wifi-aic8800dc.md)"
+        ;;
+    *)
+        if [ "${AIC8800_ALLOW_UNTESTED_KERNEL:-0}" = "1" ]; then
+            log "AVISO: kernel $KVER fora da série 6.12.x testada; prosseguindo porque AIC8800_ALLOW_UNTESTED_KERNEL=1"
+        else
+            die "kernel $KVER fora da série 6.12.x do Debian Trixie. O driver aic8800d80 pinado foi validado para 6.12.x (e há relato de funcionamento em 6.12.111+deb13-amd64). Se o Polvo OS mudou de kernel, revalide a compilação e passe AIC8800_ALLOW_UNTESTED_KERNEL=1 — ou volte o kernel para a série 6.12.x."
+        fi
+        ;;
+esac
+
+KDIR="/lib/modules/$KVER/build"
+MODDESTDIR="/lib/modules/$KVER/$MODDESTDIR_REL"
+
+export DEBIAN_FRONTEND=noninteractive
+
+# ------------------------------------------------- dependências de compilação
+# Instaladas SÓ para este hook e removidas ao final. Nada disto vai
+# para a imagem final (regra de leveza do Polvo OS).
+BUILD_DEPS="ca-certificates curl xz-utils build-essential bc kmod"
+log "instalando dependências de compilação (temporárias): $BUILD_DEPS"
+apt-get update >> "$LOG" 2>&1 || die "apt-get update falhou"
+apt-get install -y --no-install-recommends $BUILD_DEPS >> "$LOG" 2>&1 \
+    || die "falha ao instalar dependências de compilação"
+
+# Headers exatos do kernel alvo. linux-headers-amd64 (metapacote, já na
+# lista de pacotes) resolve para eles, mas conferimos o diretório real:
+# sem /lib/modules/$KVER/build não há como compilar — e adivinhar outro
+# kernel aqui produziria um módulo com vermagic errado.
+if [ ! -d "$KDIR" ]; then
+    log "headers de $KVER ausentes; instalando linux-headers-$KVER"
+    apt-get install -y --no-install-recommends "linux-headers-$KVER" >> "$LOG" 2>&1 \
+        || die "falha ao instalar linux-headers-$KVER"
+fi
+[ -d "$KDIR" ] || die "diretório de build do kernel ausente: $KDIR"
+[ -f "$KDIR/Makefile" ] || die "headers incompletos: $KDIR/Makefile não existe"
+
+# ------------------------------------------------------------- baixar o fonte
+TARBALL_URL="https://codeload.github.com/shenmintao/aic8800d80/tar.gz/$COMMIT"
+log "baixando $TARBALL_URL"
+rm -rf "$SRC_DIR"
+mkdir -p "$SRC_DIR"
+curl -fsSL --retry 3 -o /tmp/aic8800d80.tar.gz "$TARBALL_URL" \
+    >> "$LOG" 2>&1 || die "download do driver falhou ($TARBALL_URL)"
+echo "$TARBALL_SHA256  /tmp/aic8800d80.tar.gz" | sha256sum -c - >> "$LOG" 2>&1 \
+    || die "sha256 do tarball do driver NÃO confere — download corrompido ou commit trocado; abortando"
+tar -xzf /tmp/aic8800d80.tar.gz -C "$SRC_DIR" --strip-components=1 >> "$LOG" 2>&1 \
+    || die "falha ao extrair o tarball do driver"
+rm -f /tmp/aic8800d80.tar.gz
+[ -f "$SRC_DIR/drivers/aic8800/Makefile" ] || die "fonte do driver incompleto: drivers/aic8800/Makefile ausente"
+[ -d "$SRC_DIR/fw/aic8800DC" ] || die "firmware aic8800DC ausente no fonte"
+log "fonte verificado (sha256 ok, commit $COMMIT)"
+
+# ------------------------------------------------------------------ compilar
+# KVER/KDIR/MODDESTDIR passados na linha de comando: em GNU make, a
+# variável de linha de comando vence a atribuição do Makefile — inclusive
+# o `KVER := $(shell uname -r)` do driver, que apontaria para o host.
+log "compilando contra $KDIR (ARCH=x86_64)"
+make -C "$SRC_DIR/drivers/aic8800" \
+    KVER="$KVER" KDIR="$KDIR" MODDESTDIR="$MODDESTDIR" \
+    ARCH=x86_64 >> "$LOG" 2>&1 \
+    || die "compilação do driver falhou — ver $LOG (o build foi abortado de propósito; não ignore este erro)"
+FDRV_KO="$SRC_DIR/drivers/aic8800/aic8800_fdrv/aic8800_fdrv.ko"
+LOADFW_KO="$SRC_DIR/drivers/aic8800/aic_load_fw/aic_load_fw.ko"
+[ -f "$FDRV_KO" ] || die "aic8800_fdrv.ko não foi gerado"
+[ -f "$LOADFW_KO" ] || die "aic_load_fw.ko não foi gerado"
+log "módulos gerados: aic8800_fdrv.ko, aic_load_fw.ko"
+
+# ------------------------------------------------------------------ instalar
+mkdir -p "$MODDESTDIR"
+install -p -m 644 "$FDRV_KO" "$MODDESTDIR/aic8800_fdrv.ko"
+install -p -m 644 "$LOADFW_KO" "$MODDESTDIR/aic_load_fw.ko"
+
+# Firmware: remover QUALQUER aic8800* antigo antes (aviso do upstream:
+# firmware errado pode travar o sistema) e instalar SÓ o aic8800DC.
+rm -rf /lib/firmware/aic8800 /lib/firmware/aic8800D80 /lib/firmware/aic8800DC \
+       /lib/firmware/aic8800D80N /lib/firmware/aic8800D80X2 /lib/firmware/aic8800DLN
+mkdir -p /lib/firmware
+cp -r "$SRC_DIR/fw/aic8800DC" /lib/firmware/aic8800DC
+FW_COUNT="$(find /lib/firmware/aic8800DC -type f | wc -l)"
+[ "$FW_COUNT" -eq 22 ] || die "firmware aic8800DC incompleto: $FW_COUNT arquivos, esperado 22 (ver config/aic8800/aic8800dc-firmware.txt)"
+log "firmware instalado: /lib/firmware/aic8800DC ($FW_COUNT arquivos)"
+
+# udev: eject do modo storage (a69c:5721/5722...) para o modo Wi-Fi.
+# Origem: aic.rules do próprio driver unificado (não inventado aqui).
+install -m 644 "$SRC_DIR/aic.rules" /usr/lib/udev/rules.d/aic.rules
+if [ -f "$SRC_DIR/usb_modeswitch/1111_1111" ]; then
+    mkdir -p /etc/usb_modeswitch.d
+    install -m 644 "$SRC_DIR/usb_modeswitch/1111_1111" "/etc/usb_modeswitch.d/1111:1111"
+    log "usb_modeswitch 1111:1111 instalado"
+fi
+
+# ----------------------------------------------------------------- depmod
+depmod -a "$KVER" >> "$LOG" 2>&1 || die "depmod -a $KVER falhou"
+grep -q "aic8800_fdrv" "/lib/modules/$KVER/modules.dep" \
+    || die "aic8800_fdrv não aparece em modules.dep após depmod"
+grep -q "aic_load_fw" "/lib/modules/$KVER/modules.dep" \
+    || die "aic_load_fw não aparece em modules.dep após depmod"
+
+# Resolução de dependências do módulo (modprobe --dry-run): confere que
+# modules.dep resolve aic8800_fdrv e o seu softdep aic_load_fw, sem
+# carregar nada.
+# LIMITE: --dry-run NÃO comprova o carregamento real do módulo, NÃO
+# resolve os símbolos contra o kernel (símbolos desconhecidos só falham
+# no insmod, contra o kernel rodando) e NÃO verifica o firmware — a
+# prova real é boot + lsmod + dmesg com o adaptador (docs/wifi-aic8800dc.md §11).
+modprobe --set-version "$KVER" --dry-run --show-depends aic8800_fdrv >> "$LOG" 2>&1 \
+    || die "modprobe --dry-run falhou para aic8800_fdrv — dependência não resolvida (ver $LOG)"
+log "modprobe --dry-run ok: dependências de aic8800_fdrv resolvidas"
+
+# -------------------------------------------------------------- verificações
+# Nada aqui é "make install terminou sem erro, então está ok": cada
+# artefato é conferido explicitamente. Falha em qualquer um aborta o build.
+VERMAGIC="$(modinfo -F vermagic "$MODDESTDIR/aic8800_fdrv.ko")"
+case "$VERMAGIC" in
+    "$KVER "*|"$KVER") log "vermagic ok: $VERMAGIC" ;;
+    *) die "vermagic incompatível: módulo diz '$VERMAGIC', kernel alvo é '$KVER'" ;;
+esac
+
+# O módulo tem que declarar os firmwares que usa e os USB IDs que atende.
+modinfo -F firmware "$MODDESTDIR/aic8800_fdrv.ko" | grep -q "^aic8800DC/" \
+    || die "modinfo não lista firmware aic8800DC/ em aic8800_fdrv.ko"
+modinfo -F alias "$MODDESTDIR/aic8800_fdrv.ko" | grep -qi "vA69Cp88DC" \
+    || die "aic8800_fdrv.ko não declara o USB ID a69c:88dc (modalias ausente — o carregamento automático não funcionaria)"
+modinfo -F alias "$MODDESTDIR/aic8800_fdrv.ko" | grep -qi "v3625p0110" \
+    || log "AVISO: alias 3625:0110 (TP-Link TX1U Nano) não encontrado no modinfo — verifique se o commit pinado ainda o inclui"
+# Carregamento automático: modalias do USB dispara o modprobe via udev.
+# O /etc/modprobe.d/aic8800.conf (includes.chroot) só garante a ordem
+# (aic_load_fw antes de aic8800_fdrv); NÃO colocamos nada em /etc/modules,
+# para o módulo não ser carregado em máquinas sem o adaptador.
+[ -f /etc/modprobe.d/aic8800.conf ] \
+    || die "/etc/modprobe.d/aic8800.conf ausente — esperado em config/includes.chroot/etc/modprobe.d/aic8800.conf"
+grep -q "aic_load_fw" /etc/modprobe.d/aic8800.conf \
+    || die "/etc/modprobe.d/aic8800.conf não menciona aic_load_fw"
+
+# initramfs: o firmware do Wi-Fi não é necessário no boot inicial (o
+# adaptador só é usado depois, pelo NetworkManager), então não forçamos
+# update-initramfs aqui — o live-build gera o initramfs na etapa binária.
+# Se um dia o Wi-Fi for necessário durante a instalação, reavaliar.
+
+# ------------------------------------------------- limpar ferramentas de build
+# Remover headers e toolchain: sem isto a ISO engordaria centenas de MB
+# e o Polvo OS deixaria de ser leve. O módulo já compilado NÃO depende
+# deles em runtime.
+log "removendo dependências de compilação e headers"
+apt-get purge -y $BUILD_DEPS "linux-headers-$KVER" linux-headers-amd64 >> "$LOG" 2>&1 \
+    || log "AVISO: purge das dependências de compilação falhou — ver $LOG (o módulo já está instalado, mas a imagem pode ficar maior)"
+apt-get autoremove -y --purge >> "$LOG" 2>&1 || true
+apt-get clean >> "$LOG" 2>&1 || true
+# Confirmar que a limpeza não removeu o que importa:
+[ -f "$MODDESTDIR/aic8800_fdrv.ko" ] || die "aic8800_fdrv.ko sumiu após a limpeza — abortando"
+[ -f "$MODDESTDIR/aic_load_fw.ko" ] || die "aic_load_fw.ko sumiu após a limpeza — abortando"
+[ -d /lib/firmware/aic8800DC ] || die "firmware sumiu após a limpeza — abortando"
+depmod -a "$KVER" >> "$LOG" 2>&1 || die "depmod final falhou"
+
+log "OK — aic8800 ($BRANCH @ ${COMMIT}) instalado para o kernel $KVER"
+log "módulos: $MODDESTDIR/aic8800_fdrv.ko, $MODDESTDIR/aic_load_fw.ko"
+log "firmware: /lib/firmware/aic8800DC ($FW_COUNT arquivos); udev: /usr/lib/udev/rules.d/aic.rules"

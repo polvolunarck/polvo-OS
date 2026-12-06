@@ -69,7 +69,14 @@ jobs:
 
       - name: Validate configuration
         run: |
-          lb config
+          # auto/config NÃO é executável no repo (o upload pela API
+          # não preserva o bit +x) e o live-build só o executa se for
+          # executável — o `lb config` puro ignorou a config e o
+          # build #1 usou os padrões (testing, só main). Rodar com
+          # `sh` executa o script mesmo sem +x.
+          sh auto/config
+          # Conferir que a config pegou: distribuição trixie.
+          grep -q trixie config/bootstrap
 
       - name: Build ISO
         run: |

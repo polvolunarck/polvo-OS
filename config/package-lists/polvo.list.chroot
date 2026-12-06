@@ -1,0 +1,96 @@
+# Polvo OS 0.1 Live — lista de pacotes do chroot (imagem final).
+# Uma entrada por linha. Verificado em 2026-12-06 contra o índice de
+# pacotes do Debian Trixie (main + contrib + non-free-firmware):
+# todos os pacotes abaixo existem no trixie.
+# Atenção: auto/config usa --apt-recommends false, então tudo o que
+# o sistema precisa tem que estar listado explicitamente aqui.
+
+# Sistema base
+systemd
+systemd-sysv
+dbus
+sudo
+network-manager
+network-manager-gnome
+locales
+keyboard-configuration
+console-setup
+
+# Live USB e persistência
+live-boot
+live-config
+live-config-systemd
+live-tools
+
+# Interface XFCE
+xfce4-session
+xfce4-panel
+xfwm4
+xfdesktop4
+xfce4-settings
+xfce4-terminal
+thunar
+thunar-volman
+thunar-archive-plugin
+xfce4-power-manager
+xfce4-notifyd
+
+# Aparência GNOME-like
+rofi
+plank
+picom
+adwaita-icon-theme
+gnome-themes-extra
+fonts-cantarell
+
+# Gerenciador de login
+lightdm
+lightdm-gtk-greeter
+
+# Ferramentas
+firefox-esr
+mousepad
+pavucontrol
+pipewire
+wireplumber
+# Áudio (PipeWire): pipewire + wireplumber são o servidor e o
+# gerenciador de sessão. pipewire-pulse é a ponte PulseAudio —
+# sem ela o pavucontrol e o Firefox (clientes PulseAudio) não têm
+# servidor de áudio. pipewire-alsa é a ponte ALSA. alsa-utils
+# (amixer/aplay/speaker-test) é o controle e o diagnóstico ALSA.
+# O pipewire não tem Recommends que puxem essas pontes, e o
+# auto/config usa --apt-recommends false — por isso estão
+# listados explicitamente. Áudio ainda precisa ser testado no
+# primeiro boot; pacotes não provam funcionamento.
+pipewire-pulse
+pipewire-alsa
+alsa-utils
+network-manager-applet
+file-roller
+gvfs
+gvfs-backends
+
+# Hardware e firmware
+firmware-linux
+firmware-linux-free
+firmware-linux-nonfree
+firmware-misc-nonfree
+firmware-realtek
+firmware-iwlwifi
+
+# Utilitários de instalação
+debian-installer-launcher
+
+# --- Rede convencional (Debian) ---
+# Wi-Fi e rede com drivers já incluídos no kernel do Debian
+# (Intel, Realtek e outros), gerenciados pelo NetworkManager.
+# O adaptador USB AIC8800DC NÃO é suportado na 0.1: o driver
+# out-of-tree foi suspenso e arquivado em archive/aic8800dc/
+# (ver README.md). Nada nesta lista depende dele.
+linux-image-amd64
+usb-modeswitch
+usbutils
+iw
+rfkill
+wpasupplicant
+wireless-regdb

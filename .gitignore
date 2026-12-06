@@ -1,0 +1,27 @@
+# Artefatos do live-build — nunca versionar.
+*.hybrid.iso
+*.iso
+build.log
+chroot/
+binary/
+cache/
+# Arquivos gerados por `lb config` dentro de config/ (ex.: config/bootstrap,
+# config/binary, config/chroot, config/common): revise com `git status`
+# antes de commitar e ignore os gerados. Os diretórios de FONTE que
+# DEVEM ser versionados são:
+#   config/package-lists/  config/hooks/  config/includes.chroot/
+# O diretório archive/ é versionado de propósito: trabalho suspenso,
+# preservado para versões futuras (ex.: archive/aic8800dc/).
+
+# Gerados por `lb config` (derivados de auto/config — nunca versionar):
+# config/bootstrap/ — configuração do bootstrap (debootstrap).
+# config/binary/ — configuração da imagem binária (ISO).
+# config/chroot/ — configuração do chroot (pacotes, hooks).
+# config/common/ — configuração comum partilhada.
+# Os nomes são exatos: estas regras NÃO afetam
+# config/includes.chroot/, config/includes.binary/ nem
+# config/package-lists/, que fazem parte do projeto.
+config/bootstrap/
+config/binary/
+config/chroot/
+config/common/

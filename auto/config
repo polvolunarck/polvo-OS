@@ -13,8 +13,15 @@ lb config noauto \
     --debian-installer-gui true \
     --archive-areas "main contrib non-free non-free-firmware" \
     --apt-recommends false \
-    --firmware-chroot true \
+    --firmware-chroot false \
     --firmware-binary true \
+# --firmware-chroot false: com true, o live-build instala POR CONTA
+# PRÓPRIA os firmwares (firmware-linux, firmware-iwlwifi, etc.)
+# no chroot, mesmo que a lista de pacotes não os tenha — foi o que
+# aconteceu na dieta: firmware-linux e firmware-iwlwifi continuaram
+# na ISO depois de removidos da lista. Com false, só entra o
+# firmware que está na lista (firmware-realtek). --firmware-binary
+# continua true para o instalador (d-i) ter firmware na instalação.
     --bootappend-live "boot=live components persistence" \
     --iso-application "Polvo OS" \
     --iso-publisher "Polvo OS Project" \

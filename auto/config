@@ -18,4 +18,13 @@ lb config noauto \
     --bootappend-live "boot=live components persistence" \
     --iso-application "Polvo OS" \
     --iso-publisher "Polvo OS Project" \
-    --iso-volume "POLVO_OS"
+    --iso-volume "POLVO_OS" \
+    --linux-packages "linux-image-6.12.117+deb13-amd64"
+# --linux-packages: por padrão o live-build instala o metapacote
+# linux-image-amd64 (que resolve para o 6.12.118 do security) ALÉM
+# do kernel travado na lista de pacotes — dois kernels na imagem
+# (+~360 MB) e a ISO passa de 2 GiB, que é o limite de asset de
+# release do GitHub (build #5 em diante falhou no "Publish release"
+# com "size must be less than 2147483648"). Fixar --linux-packages
+# no mesmo kernel da lista instala só ele. Quando o pin mudar
+# (d-i regenerado), mudar aqui E na lista de pacotes juntos.

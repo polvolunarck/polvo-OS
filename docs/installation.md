@@ -63,13 +63,15 @@ versão futura.
 
 ## 6. Primeiro boot — o que conferir
 
-A experiência GNOME-like (painel superior personalizado, dock
-Plank, visão geral de aplicativos e pesquisa com Rofi) será
-implementada **depois** da validação funcional da 0.1. Nesta
-primeira validação, o esperado é o XFCE padrão, sem
-personalização visual.
+A interface Polvo OS v1 já vem na ISO: barra superior escura com
+menu "Polvo OS", relógio centralizado, dock Plank em baixo (Firefox,
+Terminal, Arquivos, Editor de texto e Instalar), pesquisa de
+aplicativos com Rofi (Super+Espaço), tema Adwaita-dark com fonte
+Cantarell, papel de parede próprio e área de trabalho sem ícones.
 
-- [ ] XFCE abre (painel padrão do XFCE)
+- [ ] XFCE abre com a interface Polvo OS (barra superior + dock)
 - [ ] Rede cabeada / Wi-Fi listada no NetworkManager
 - [ ] Som (PipeWire) funcionando
 - [ ] Instalador abre sem erro
+- [ ] Alt+F2 abre o diálogo "Executar programa"
+- [ ] Super+Espaço abre a pesquisa do Rofi

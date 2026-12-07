@@ -1,0 +1,56 @@
+* {
+    font-family: "Cantarell", sans-serif;
+    font-size: 12px;
+}
+
+window#waybar {
+    background: rgba(10, 25, 41, 0.92);
+    color: #e6f2f2;
+    border-bottom: 1px solid #1e3a4c;
+}
+
+#workspaces button {
+    padding: 0 8px;
+    color: #8fa8b8;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+}
+
+#workspaces button.focused {
+    color: #2dd4bf;
+    background: rgba(45, 212, 191, 0.15);
+    border-bottom: 2px solid #2dd4bf;
+}
+
+#workspaces button.urgent {
+    color: #f87171;
+}
+
+#window {
+    color: #c9d8e0;
+    padding: 0 8px;
+}
+
+#clock {
+    color: #e6f2f2;
+    font-weight: bold;
+    padding: 0 8px;
+}
+
+#network, #pulseaudio, #battery, #tray {
+    padding: 0 8px;
+    color: #c9d8e0;
+}
+
+#battery.critical {
+    color: #f87171;
+}
+
+#battery.warning {
+    color: #fbbf24;
+}
+
+#network.disconnected {
+    color: #f87171;
+}

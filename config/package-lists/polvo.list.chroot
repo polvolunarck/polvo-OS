@@ -1,16 +1,23 @@
 # Polvo OS 0.1 Live — lista de pacotes do chroot (imagem final).
 # Uma entrada por linha. Verificado em 2026-12-07 contra o índice de
-# pacotes do Debian Trixie (main + contrib + non-free-firmware):
-# todos os pacotes abaixo existem no trixie.
+# pacotes do Debian Trixie (main + contrib + non-free-firmware) e
+# contra o repositório Dux Labs (niri + xwayland-satellite):
+# todos os pacotes abaixo existem no trixie ou no Dux Labs.
 # Atenção: auto/config usa --apt-recommends false, então tudo o que
 # o sistema precisa tem que estar listado explicitamente aqui.
-# Correção 2026-12-07 (teste de boot na VM): faltavam user-setup
-# (sem ele o live-config não cria o usuário live e o autologin
-# falha com "Authentication failure") e o servidor X (sem ele o
-# lightdm não abre o XFCE). Removidos os redundantes puxados por
-# dependência: firmware-linux-free, firmware-linux-nonfree e
-# firmware-misc-nonfree (firmware-linux os puxa) e
-# network-manager-applet (network-manager-gnome o puxa).
+# MUDANÇA 2026-12-07 (usuário: "pode trocar pro niri"): o desktop
+# XFCE foi substituído pelo Niri (compositor Wayland scrollable-tiling).
+# O Niri NÃO está no Debian Trixie nem no backports — vem do
+# repositório Dux Labs (pre-compilado), configurado em
+# config/archives/dux-labs.list.chroot + dux-labs.key.chroot.
+# O XFCE (xfce4-session, xfce4-panel, xfwm4, xfdesktop4,
+# xfce4-settings, xfce4-appfinder, xfce4-terminal,
+# xfce4-power-manager, xfce4-notifyd), o xserver-xorg (o Niri é
+# Wayland e não usa servidor X; o XWayland vem via
+# xwayland-satellite, dependência do niri), o rofi, o plank e o
+# picom foram REMOVIDOS. O Thunar e o Mousepad ficam (são GTK e
+# funcionam no Wayland). O LightDM fica e lança a sessão Wayland
+# do Niri (o pacote niri traz /usr/share/wayland-sessions/niri.desktop).
 
 # Sistema base
 systemd
@@ -34,43 +41,51 @@ live-tools
 # o autologin (console e lightdm) falha — testado na VM em 2026-12-06.
 user-setup
 
-# Interface XFCE
-# xserver-xorg é o servidor X (núcleo + drivers de vídeo e de
-# entrada). Sem ele não há sessão gráfica: o lightdm não consegue
-# abrir o XFCE — testado na VM em 2026-12-06. Escolhido
-# xserver-xorg em vez do metapacote xorg para não puxar x11-apps,
-# xterm e fontes bitmap extras (a distro precisa ser leve).
-xserver-xorg
+# Desktop Niri (Wayland)
+# niri é o compositor Wayland scrollable-tiling (Dux Labs).
+# waybar é a barra superior. fuzzel é o lançador de apps.
+# swaybg põe o papel de parede. foot é o terminal Wayland nativo.
+# swaylock é o bloqueio de tela. sway-notification-center é o
+# centro de notificações. xdg-desktop-portal (+gtk e +gnome) é o
+# portal de desktop (o niri os recomenda; sem eles não há
+# seletor de arquivos nem compartilhamento de tela). gnome-keyring
+# é o cofre de senhas (o niri o recomenda). grim/slurp são
+# captura de tela; wl-clipboard é o clipboard Wayland.
+niri
+waybar
+fuzzel
+swaybg
+foot
+swaylock
+sway-notification-center
+xdg-desktop-portal
+xdg-desktop-portal-gtk
+xdg-desktop-portal-gnome
+gnome-keyring
+grim
+slurp
+wl-clipboard
+# brightnessctl é o controle de brilho (o config.kdl do Niri o
+# usa nas teclas XF86MonBrightnessUp/Down).
+brightnessctl
 # polkitd é o daemon PolicyKit (o pacote policykit-1 não existe
 # mais no trixie). O hook 1080-policykit do live-config o usa para
 # permitir ações do desktop como usuário live (desligar, montar
 # dispositivos) sem pedir senha de root.
 polkitd
-xfce4-session
-xfce4-panel
-xfwm4
-xfdesktop4
-xfce4-settings
-xfce4-terminal
-# xfce4-appfinder é o diálogo "Executar programa" do Alt+F2.
-# Sem ele o atalho falha ("Failed to execute child process
-# 'xfce4-appfinder'") — testado na VM em 2026-12-07.
-xfce4-appfinder
+
+# Apps GTK (funcionam no Wayland)
 thunar
 thunar-volman
 thunar-archive-plugin
-xfce4-power-manager
-xfce4-notifyd
+mousepad
 
-# Aparência GNOME-like
-rofi
-plank
-picom
+# Aparência
 adwaita-icon-theme
 gnome-themes-extra
 fonts-cantarell
 
-# Gerenciador de login
+# Gerenciador de login (lança a sessão Wayland do Niri)
 lightdm
 lightdm-gtk-greeter
 
@@ -78,11 +93,9 @@ lightdm-gtk-greeter
 # Navegador: epiphany-browser (GNOME Web, WebKitGTK) no lugar do
 # firefox-esr. Dieta 2026-12-07 (usuário: "2gb não é leve"): o
 # Firefox sozinho custa ~300 MB instalado; o Epiphany + WebKitGTK
-# custa ~140 MB. O .desktop dele é org.gnome.Epiphany.desktop e o
-# launcher do Plank foi trocado junto. O Firefox pode voltar se o
-# usuário preferir um navegador completo com extensões.
+# custa ~140 MB. O Firefox pode voltar se o usuário preferir um
+# navegador completo com extensões.
 epiphany-browser
-mousepad
 pavucontrol
 pipewire
 wireplumber

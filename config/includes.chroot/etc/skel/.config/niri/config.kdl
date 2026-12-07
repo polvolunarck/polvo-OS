@@ -1,0 +1,122 @@
+// Niri — Polvo OS 0.1 (compositor Wayland scrollable-tiling).
+// Configuração do usuário live, instalada via /etc/skel.
+// Baseada nos padrões do Niri; atalhos e autostart ajustados
+// para o Polvo OS (foot, fuzzel, waybar, swaybg).
+
+input {
+    keyboard {
+        xkb {
+            layout "br"
+            variant "abnt2"
+        }
+        repeat-delay 600
+        repeat-rate 25
+    }
+    touchpad {
+        tap
+        natural-scroll
+    }
+    mouse {
+        accel-speed 0.0
+    }
+    focus-follows-mouse max-scroll-amount="0%"
+}
+
+output "eDP-1" {
+    scale 1.0
+}
+
+layout {
+    gaps 12
+    center-focused-column "never"
+    preset-column-widths {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+    }
+    default-column-width { proportion 0.5; }
+    focus-ring {
+        width 2
+        active-color "#2dd4bf"
+        inactive-color "#1e3a4c"
+    }
+    border {
+        off
+    }
+    shadow {
+        on
+    }
+    struts {
+        left 0
+        right 0
+        top 32
+        bottom 0
+    }
+}
+
+spawn-at-startup "waybar"
+spawn-at-startup "swaybg" "-i" "/usr/share/backgrounds/polvo-os-wallpaper.jpg" "-m" "fill"
+spawn-at-startup "swaync"
+spawn-at-startup "gnome-keyring-daemon" "--start" "--components=secrets"
+
+prefer-no-csd
+
+screenshot-path "~/Pictures/Screenshots/screenshot-%Y-%m-%d_%H-%M-%S.png"
+
+binds {
+    Mod+T hotkey-overlay-title="Abrir um terminal: foot" { spawn "foot"; }
+    Mod+D hotkey-overlay-title="Rodar um aplicativo: fuzzel" { spawn "fuzzel"; }
+    Mod+Q hotkey-overlay-title="Fechar a janela" { close-window; }
+    Mod+O hotkey-overlay-title="Visão geral" { toggle-overview; }
+    Mod+Left hotkey-overlay-title="Foco à esquerda" { focus-column-left; }
+    Mod+Right hotkey-overlay-title="Foco à direita" { focus-column-right; }
+    Mod+Down hotkey-overlay-title="Foco abaixo" { focus-window-down; }
+    Mod+Up hotkey-overlay-title="Foco acima" { focus-window-up; }
+    Mod+H { focus-column-left; }
+    Mod+L { focus-column-right; }
+    Mod+J { focus-window-down; }
+    Mod+K { focus-window-up; }
+    Mod+Shift+Left hotkey-overlay-title="Mover coluna à esquerda" { move-column-left; }
+    Mod+Shift+Right hotkey-overlay-title="Mover coluna à direita" { move-column-right; }
+    Mod+Shift+Down hotkey-overlay-title="Mover janela abaixo" { move-window-down; }
+    Mod+Shift+Up hotkey-overlay-title="Mover janela acima" { move-window-up; }
+    Mod+1 { focus-workspace 1; }
+    Mod+2 { focus-workspace 2; }
+    Mod+3 { focus-workspace 3; }
+    Mod+4 { focus-workspace 4; }
+    Mod+5 { focus-workspace 5; }
+    Mod+Shift+1 { move-column-to-workspace 1; }
+    Mod+Shift+2 { move-column-to-workspace 2; }
+    Mod+Shift+3 { move-column-to-workspace 3; }
+    Mod+Shift+4 { move-column-to-workspace 4; }
+    Mod+Shift+5 { move-column-to-workspace 5; }
+    Mod+R { switch-preset-column-width; }
+    Mod+F { maximize-column; }
+    Mod+Shift+F { fullscreen-window; }
+    Mod+C { center-column; }
+    Mod+Minus { set-column-width "-10%"; }
+    Mod+Equal { set-column-width "+10%"; }
+    Mod+Shift+Minus { set-window-height "-10%"; }
+    Mod+Shift+Equal { set-window-height "+10%"; }
+    Print { screenshot; }
+    Mod+Print { screenshot-screen; }
+    Mod+Shift+Print { screenshot-window; }
+    Mod+Shift+E hotkey-overlay-title="Sair do Niri" { quit; }
+    Mod+Shift+L hotkey-overlay-title="Bloquear a tela" { spawn "swaylock" "-f"; }
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.05+"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.05-"; }
+    XF86AudioMute allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
+    XF86AudioMicMute allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
+    XF86MonBrightnessUp allow-when-locked=true { spawn "brightnessctl" "set" "+5%"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "set" "5%-"; }
+}
+
+window-rule {
+    match app-id="org.gnome.Epiphany"
+    open-maximized true
+}
+
+layer-rule {
+    match namespace="waybar"
+    place-within-backdrop true
+}

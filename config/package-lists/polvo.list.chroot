@@ -121,6 +121,9 @@ debian-installer-launcher
 # 6.12.118 do security). Quando a imagem do d-i for regenerada
 # com um kernel mais novo, atualizar este pin. Verificado em
 # 2026-12-07: linux-image-6.12.117+deb13-amd64 existe no trixie main.
+# IMPORTANTE: o auto/config tem --linux-packages com o MESMO kernel;
+# sem ele, o live-build instala também o metapacote linux-image-amd64
+# (6.12.118) e a ISO passa de 2 GiB. Manter os dois sincronizados.
 linux-image-6.12.117+deb13-amd64
 usb-modeswitch
 usbutils

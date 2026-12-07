@@ -75,14 +75,20 @@ lightdm
 lightdm-gtk-greeter
 
 # Ferramentas
-firefox-esr
+# Navegador: epiphany-browser (GNOME Web, WebKitGTK) no lugar do
+# firefox-esr. Dieta 2026-12-07 (usuário: "2gb não é leve"): o
+# Firefox sozinho custa ~300 MB instalado; o Epiphany + WebKitGTK
+# custa ~140 MB. O .desktop dele é org.gnome.Epiphany.desktop e o
+# launcher do Plank foi trocado junto. O Firefox pode voltar se o
+# usuário preferir um navegador completo com extensões.
+epiphany-browser
 mousepad
 pavucontrol
 pipewire
 wireplumber
 # Áudio (PipeWire): pipewire + wireplumber são o servidor e o
 # gerenciador de sessão. pipewire-pulse é a ponte PulseAudio —
-# sem ela o pavucontrol e o Firefox (clientes PulseAudio) não têm
+# sem ela o pavucontrol e o navegador (clientes PulseAudio) não têm
 # servidor de áudio. pipewire-alsa é a ponte ALSA. alsa-utils
 # (amixer/aplay/speaker-test) é o controle e o diagnóstico ALSA.
 # O pipewire não tem Recommends que puxem essas pontes, e o
@@ -94,17 +100,21 @@ pipewire-alsa
 alsa-utils
 file-roller
 gvfs
-gvfs-backends
+# gvfs-backends REMOVIDO na dieta 2026-12-07: custava ~65 MB
+# (puxa samba-libs e uma cadeia de libs) e só serve para pastas
+# de rede (SMB/FTP) no Thunar. O gvfs base fica (lixeira,
+# montagem de dispositivos). Para voltar, listar gvfs-backends.
 
 # Hardware e firmware
-# firmware-linux puxa firmware-linux-free e
-# firmware-linux-nonfree, que por sua vez puxa
-# firmware-misc-nonfree e firmware-amd-graphics — por isso só
-# o firmware-linux fica listado. firmware-realtek e
-# firmware-iwlwifi não são puxados por nenhum deles e ficam.
-firmware-linux
+# Dieta 2026-12-07 (usuário: "2gb não é leve"): firmware-linux
+# (~104 MB, inclui firmware-amd-graphics de GPU AMD) e
+# firmware-iwlwifi (~111 MB, Wi-Fi Intel) foram REMOVIDOS.
+# Consequência: Wi-Fi Intel e GPU AMD ficam sem firmware (sem
+# Wi-Fi Intel e sem aceleração 3D AMD). Fica só o firmware-realtek
+# (Wi-Fi/ethernet Realtek, ~19 MB), que cobre o adaptador USB do
+# usuário e o ethernet Realtek mais comum. Para voltar com o
+# suporte amplo, listar firmware-linux e firmware-iwlwifi.
 firmware-realtek
-firmware-iwlwifi
 
 # Utilitários de instalação
 debian-installer-launcher
@@ -124,6 +134,9 @@ debian-installer-launcher
 # IMPORTANTE: o auto/config tem --linux-packages com o MESMO kernel;
 # sem ele, o live-build instala também o metapacote linux-image-amd64
 # (6.12.118) e a ISO passa de 2 GiB. Manter os dois sincronizados.
+# (Lá o valor é o STUB "linux-image-6.12.117+deb13", sem o "-amd64"
+# final, porque o live-build acrescenta o flavour; aqui na lista o
+# nome é completo, com "-amd64".)
 linux-image-6.12.117+deb13-amd64
 usb-modeswitch
 usbutils

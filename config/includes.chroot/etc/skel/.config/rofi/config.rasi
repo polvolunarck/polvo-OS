@@ -1,0 +1,14 @@
+/* Polvo OS 0.1 — Rofi: pesquisa centralizada de aplicativos.
+   Atalho: Super+Espaço (ver xfce4-keyboard-shortcuts.xml).
+   Tema Arc-Dark (vem no pacote rofi) para combinar com o Adwaita-dark. */
+configuration {
+    modes: "drun,run,window";
+    show-icons: true;
+    icon-theme: "Adwaita";
+    font: "Cantarell 11";
+    lines: 8;
+    width: 45;
+    location: 0;
+    hide-scrollbar: true;
+}
+@theme "Arc-Dark";

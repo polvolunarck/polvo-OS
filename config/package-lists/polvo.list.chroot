@@ -1,9 +1,16 @@
 # Polvo OS 0.1 Live — lista de pacotes do chroot (imagem final).
-# Uma entrada por linha. Verificado em 2026-12-06 contra o índice de
+# Uma entrada por linha. Verificado em 2026-12-07 contra o índice de
 # pacotes do Debian Trixie (main + contrib + non-free-firmware):
 # todos os pacotes abaixo existem no trixie.
 # Atenção: auto/config usa --apt-recommends false, então tudo o que
 # o sistema precisa tem que estar listado explicitamente aqui.
+# Correção 2026-12-07 (teste de boot na VM): faltavam user-setup
+# (sem ele o live-config não cria o usuário live e o autologin
+# falha com "Authentication failure") e o servidor X (sem ele o
+# lightdm não abre o XFCE). Removidos os redundantes puxados por
+# dependência: firmware-linux-free, firmware-linux-nonfree e
+# firmware-misc-nonfree (firmware-linux os puxa) e
+# network-manager-applet (network-manager-gnome o puxa).
 
 # Sistema base
 systemd
@@ -21,8 +28,24 @@ live-boot
 live-config
 live-config-systemd
 live-tools
+# user-setup é o pacote que o hook 0030-user-setup do live-config
+# usa para criar o usuário live ("user", senha "live") no boot.
+# Sem ele o hook desiste em silêncio, o usuário nunca é criado e
+# o autologin (console e lightdm) falha — testado na VM em 2026-12-06.
+user-setup
 
 # Interface XFCE
+# xserver-xorg é o servidor X (núcleo + drivers de vídeo e de
+# entrada). Sem ele não há sessão gráfica: o lightdm não consegue
+# abrir o XFCE — testado na VM em 2026-12-06. Escolhido
+# xserver-xorg em vez do metapacote xorg para não puxar x11-apps,
+# xterm e fontes bitmap extras (a distro precisa ser leve).
+xserver-xorg
+# polkitd é o daemon PolicyKit (o pacote policykit-1 não existe
+# mais no trixie). O hook 1080-policykit do live-config o usa para
+# permitir ações do desktop como usuário live (desligar, montar
+# dispositivos) sem pedir senha de root.
+polkitd
 xfce4-session
 xfce4-panel
 xfwm4
@@ -65,16 +88,17 @@ wireplumber
 pipewire-pulse
 pipewire-alsa
 alsa-utils
-network-manager-applet
 file-roller
 gvfs
 gvfs-backends
 
 # Hardware e firmware
+# firmware-linux puxa firmware-linux-free e
+# firmware-linux-nonfree, que por sua vez puxa
+# firmware-misc-nonfree e firmware-amd-graphics — por isso só
+# o firmware-linux fica listado. firmware-realtek e
+# firmware-iwlwifi não são puxados por nenhum deles e ficam.
 firmware-linux
-firmware-linux-free
-firmware-linux-nonfree
-firmware-misc-nonfree
 firmware-realtek
 firmware-iwlwifi
 

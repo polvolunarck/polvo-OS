@@ -25,6 +25,10 @@
 # Até lá, `--privileged` fica como candidato, não como decisão.
 name: Build Polvo OS
 
+concurrency:
+  group: build-polvo-os
+    cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:

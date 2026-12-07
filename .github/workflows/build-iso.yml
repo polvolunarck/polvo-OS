@@ -36,7 +36,10 @@ on:
       - '.github/workflows/**'
 
 permissions:
-  contents: read
+  # contents: write é necessário para criar/atualizar a release
+  # (publicar a ISO como asset). O upload do artefato funcionava
+  # com contents: read (hipótese A1, resolvida no build #2).
+  contents: write
 
 jobs:
   build:
@@ -97,3 +100,25 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+
+      - name: Publish release
+        # Publica a ISO como asset de uma pré-release rolante, para
+        # que o download seja público (sem login). A tag é fixa:
+        # cada build atualiza a mesma release e substitui os assets.
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1-candidate
+          name: Polvo OS 0.1 — build candidata
+          prerelease: true
+          files: |
+            live-image-amd64.hybrid.iso
+            SHA256SUMS
+          fail_on_unmatched_files: true
+          body: |
+            Polvo OS 0.1 — build candidata para testes.
+
+            ⚠️ Esta é uma build candidata, NÃO uma versão pronta para uso. Serve para validar o primeiro boot, a persistência e o instalador.
+
+            - ISO Live híbrida (UEFI/BIOS) + SHA256SUMS
+            - Base: Debian 13 (Trixie), XFCE
+            - Wi-Fi AIC8800DC NÃO incluído nesta versão (suspenso na 0.1)

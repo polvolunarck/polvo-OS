@@ -1,0 +1,9 @@
+# mako — daemon de notificações Wayland (Polvo OS 0.1).
+# Tema escuro combinando com o Niri/Waybar (fundo azul-marinho, borda teal).
+background-color=#0b1220
+text-color=#e6edf3
+border-color=#2dd4bf
+border-size=2
+border-radius=8
+default-timeout=5000
+font=Cantarell 11

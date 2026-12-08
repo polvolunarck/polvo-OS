@@ -85,7 +85,15 @@ jobs:
           # Conferir que a config pegou: distribuição trixie.
           grep -q trixie config/bootstrap
 
-      - name: Build ISO
+      - name: Fix executable bit (polvo-grid)
+              run: |
+                        # polvo-grid NÃO é executável no repo (o upload pela API
+                                  # não preserva o bit +x) e o live-build copia o arquivo
+                                            # com o modo do checkout — sem isto a grade falha com
+                                                      # "permission denied" na ISO (build #75).
+                                                                chmod +x config/includes.chroot/usr/local/bin/polvo-grid
+                                                                
+                                                                - name: Build ISO
         run: |
           lb build
 
@@ -124,5 +132,5 @@ jobs:
             ⚠️ Esta é uma build candidata, NÃO uma versão pronta para uso. Serve para validar o primeiro boot, a persistência e o instalador.
 
             - ISO Live híbrida (UEFI/BIOS) + SHA256SUMS
-            - Base: Debian 13 (Trixie), XFCE
+            - Base: Debian 13 (Trixie), Niri
             - Wi-Fi AIC8800DC NÃO incluído nesta versão (suspenso na 0.1)

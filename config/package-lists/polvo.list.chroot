@@ -85,6 +85,18 @@ wl-clipboard
 # brightnessctl é o controle de brilho (o config.kdl do Niri o
 # usa nas teclas XF86MonBrightnessUp/Down).
 brightnessctl
+# Grade de aplicativos (polvo-grid, 2026-12-08): script Python 3 +
+# PyGObject + GTK 3 + gtk-layer-shell (/usr/local/bin/polvo-grid,
+# atalho Mod+A, botão do dock). O Python NÃO estava na imagem e
+# entra aqui como dependência do python3-gi. Custo do levantamento
+# (fecho de dependências sobre o build #65, 2026-12-08): +25,6 MB
+# instalados (~+13 MB na ISO comprimida) — quase todo o
+# interpretador Python (~21,7 MB); GTK 3 e libgtk-layer-shell0 já
+# estavam instalados (Thunar/Waybar) e os typelibs GI custam só
+# ~4 MB. Não listar python3-gi-cairo (sem desenho em Cairo).
+python3-gi
+gir1.2-gtk-3.0
+gir1.2-gtklayershell-0.1
 # polkitd é o daemon PolicyKit (o pacote policykit-1 não existe
 # mais no trixie). O hook 1080-policykit do live-config o usa para
 # permitir ações do desktop como usuário live (desligar, montar

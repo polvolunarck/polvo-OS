@@ -8,8 +8,9 @@ A lightweight Debian-based Linux distribution.
 
 - Debian 13 Trixie
 - AMD64 / x86_64
-- XFCE desktop, com experiência própria (visão geral de aplicativos,
-  dock, painel superior e pesquisa centralizada — em construção)
+- Niri (compositor Wayland scrollable-tiling), com experiência
+  própria inspirada no GNOME (visão geral de aplicativos, dock,
+  barra superior e pesquisa centralizada)
 - GNOME-inspired interface
 - Live USB, com persistência opcional
 - Debian Live Installer
@@ -44,10 +45,10 @@ polvo-os/
 ├── auto/config                       live-build (trixie, amd64, iso-hybrid)
 ├── archive/aic8800dc/                driver Wi-Fi AIC8800DC (suspenso na 0.1, preservado)
 ├── config/package-lists/polvo.list.chroot
-├── config/hooks/live/                (vazio na 0.1)
-├── config/includes.chroot/           (vazio na 0.1)
+├── config/hooks/                     (sem hooks na 0.1)
+├── config/includes.chroot/           configs e assets da ISO (Niri, Waybar, Fuzzel, GTK, LightDM)
 ├── config/includes.binary/           (vazio por enquanto)
-├── branding/                         identidade visual (placeholder)
+├── branding/                         identidade visual (papel de parede e ícone)
 ├── scripts/build-local.sh            build local
 ├── scripts/verify-iso.sh             checagem da ISO
 ├── docs/installation.md              instalar / Live USB / persistência
@@ -57,8 +58,10 @@ polvo-os/
 ## Wi-Fi
 
 Rede convencional do Debian: NetworkManager + drivers já incluídos
-no kernel (Intel, Realtek e outros) e firmware dos pacotes
-`firmware-linux*`, `firmware-iwlwifi` e `firmware-realtek`.
+no kernel (Intel, Realtek e outros) e firmware do pacote
+`firmware-realtek` (a dieta leve de 2026-12-07 removeu
+`firmware-linux` e `firmware-iwlwifi`, então Wi-Fi Intel e GPU AMD
+ficam sem firmware na 0.1).
 
 O adaptador USB AIC8800DC **não é suportado na 0.1**. O driver
 out-of-tree (`shenmintao/aic8800d80`) foi suspenso por decisão de
@@ -68,19 +71,15 @@ ISO 0.1.
 
 ## Status — ler antes de usar
 
-- **Primeiro build da ISO ainda não testado** (nem local, nem no
-  GitHub Actions). A lista de pacotes foi verificada contra o
-  índice do Debian Trixie em 2026-12-06 (todos existem), mas só
-  o build real prova a ISO.
-- O teste de compilação do driver AIC8800DC num chroot Trixie
-  6.12.x, iniciado antes da suspensão do driver, pode terminar
-  normalmente; o relatório dele fica em
-  `archive/aic8800dc/TEST-REPORT.md`, separado da 0.1.
+- **0.1 é uma candidata, não um release.** A ISO é construída
+  pelo GitHub Actions (release rolante `v0.1-candidate`) e já
+  foi testada em VM e em hardware real: o desktop Niri abre no
+  PC de teste (Intel HD, sem placa dedicada) e a sessão Wayland
+  sobe com Waybar, Fuzzel, mako e nm-applet.
+- **Atalhos principais:** Mod+T terminal, Mod+D/Mod+R busca de
+  aplicativos (Fuzzel), Mod+A grade de aplicativos, Mod+E arquivos,
+  Mod+O visão geral, Mod+L bloqueio de tela, Alt+Tab alternar janelas.
 - **Teste físico de Wi-Fi não feito** (sem hardware aqui).
 - **LICENSE pendente:** nenhuma licença foi escolhida nesta
   entrega — não inventei uma. Decida a licença antes do primeiro
   release público.
-- Esta árvore foi reconstruída neste ambiente porque o repositório
-  original do Polvo OS não foi localizado (nem no disco, nem
-  público no GitHub). Não faça push sem revisar: copie os arquivos
-  para o repositório real (`Polvo-OS`) ou adote esta árvore.

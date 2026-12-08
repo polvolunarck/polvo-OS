@@ -67,7 +67,11 @@ swaylock
 # otimização #2): substitui o sway-notification-center, bem mais
 # leve. O Niri o lança no autostart (spawn-at-startup "mako").
 # Configuração em ~/.config/mako/config (tema escuro, borda teal).
-mako
+# ATENÇÃO: o pacote Debian se chama "mako-notifier" (o binário
+# instalado é /usr/bin/mako). Não existe pacote "mako" no trixie —
+# usar "mako" derruba o build com "Unable to locate package mako"
+# (build #15, run 64). Correção 2026-12-08.
+mako-notifier
 xdg-desktop-portal
 xdg-desktop-portal-gtk
 # xdg-desktop-portal-gnome REMOVIDO (2026-12-08, otimização #3):

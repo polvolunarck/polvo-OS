@@ -86,14 +86,14 @@ jobs:
           grep -q trixie config/bootstrap
 
       - name: Fix executable bit (polvo-grid)
-              run: |
-                        # polvo-grid NÃO é executável no repo (o upload pela API
-                                  # não preserva o bit +x) e o live-build copia o arquivo
-                                            # com o modo do checkout — sem isto a grade falha com
-                                                      # "permission denied" na ISO (build #75).
-                                                                chmod +x config/includes.chroot/usr/local/bin/polvo-grid
-                                                                
-                                                                - name: Build ISO
+        run: |
+          # polvo-grid NÃO é executável no repo (o upload pela API
+          # não preserva o bit +x) e o live-build copia o arquivo
+          # com o modo do checkout — sem isto a grade falha com
+          # "permission denied" na ISO (build #75).
+          chmod +x config/includes.chroot/usr/local/bin/polvo-grid
+
+      - name: Build ISO
         run: |
           lb build
 

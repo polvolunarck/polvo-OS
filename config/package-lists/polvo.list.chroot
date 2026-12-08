@@ -96,6 +96,17 @@ lightdm-gtk-greeter
 # custa ~140 MB. O Firefox pode voltar se o usuário preferir um
 # navegador completo com extensões.
 epiphany-browser
+# Flatpak + Flathub (2026-12-08, pedido do usuário): o flatpak é
+# o gerenciador de apps em sandbox e o Flathub é o repositório
+# (a "biblioteca") de apps — é por ele que se instala o Firefox
+# (org.mozilla.firefox) e outros apps que não estão no Debian.
+# O repositório vem pré-configurado em
+# /etc/flatpak/remotes.d/flathub.flatpakrepo (arquivo oficial do
+# Flathub, com a chave GPG); o flatpak lê esse diretório e o
+# remoto já aparece pronto, sem precisar de `flatpak remote-add`.
+# Precisa de rede para instalar apps. O xdg-desktop-portal (já
+# listado) faz a integração com o desktop.
+flatpak
 pavucontrol
 pipewire
 wireplumber

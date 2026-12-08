@@ -16,7 +16,7 @@ lb config noauto \
     --distribution trixie \
     --binary-images iso-hybrid \
     --debian-installer live \
-    --debian-installer-gui true \
+    --debian-installer-gui false \
     --archive-areas "main contrib non-free non-free-firmware" \
     --apt-recommends false \
     --firmware-chroot false \

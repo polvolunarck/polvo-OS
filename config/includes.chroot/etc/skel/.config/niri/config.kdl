@@ -44,7 +44,7 @@ layout {
         off
     }
     shadow {
-        on
+        off
     }
     struts {
         left 0
@@ -60,7 +60,7 @@ layout {
 // qualquer waybar existente e lança uma só.
 spawn-at-startup "sh" "-c" "pkill -x waybar; sleep 0.2; exec waybar"
 spawn-at-startup "swaybg" "-i" "/usr/share/backgrounds/polvo-os-wallpaper.jpg" "-m" "fill"
-spawn-at-startup "swaync"
+spawn-at-startup "mako"
 spawn-at-startup "gnome-keyring-daemon" "--start" "--components=secrets"
 
 prefer-no-csd

@@ -9,6 +9,26 @@ window#waybar {
     border-bottom: 1px solid #1e3a4c;
 }
 
+#custom-activities {
+    color: #2dd4bf;
+    font-weight: bold;
+    padding: 0 10px;
+}
+
+#custom-activities:hover {
+    background: rgba(45, 212, 191, 0.15);
+}
+
+calendar {
+    background: #0a1929;
+    color: #e6f2f2;
+}
+
+calendar:selected {
+    background: #2dd4bf;
+    color: #0a1929;
+}
+
 #workspaces button {
     padding: 0 8px;
     color: #8fa8b8;

@@ -1,0 +1,371 @@
+#!/usr/bin/env python3
+# polvo-grid — grade de aplicativos do Polvo OS (Niri/Wayland).
+#
+# Abre um overlay de tela cheia com os aplicativos instalados em
+# grade de ícones, com busca e navegação por teclado. Processo sob
+# demanda: morre ao fechar (Esc, clique fora, após lançar um app,
+# ou segundo Mod+A — o toggle é o próprio processo saindo).
+#
+# Requisitos (lista de pacotes): python3-gi, gir1.2-gtk-3.0,
+# gir1.2-gtklayershell-0.1. GTK 3 e libgtk-layer-shell0 já estão
+# na imagem (Thunar/Waybar). Sem .desktop próprio: a grade não
+# aparece nela mesma. Sem daemon, sem categorias na v1.
+#
+# Atalho: Mod+A (config.kdl) e botão do dock (waybar config-dock).
+# O Fuzzel (Mod+D/Mod+R) continua como lançador rápido por lista.
+
+import os
+import shlex
+import subprocess
+import sys
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gio", "2.0")
+gi.require_version("GdkPixbuf", "2.0")
+
+from gi.repository import Gio, GLib, Gdk, GdkPixbuf, Gtk
+
+try:
+    gi.require_version("GtkLayerShell", "0.1")
+    from gi.repository import GtkLayerShell
+    HAVE_LAYER_SHELL = True
+except (ValueError, ImportError):
+    # Sem o typelib (não deveria acontecer na imagem, que lista
+    # gir1.2-gtklayershell-0.1): cai para janela comum maximizada.
+    GtkLayerShell = None
+    HAVE_LAYER_SHELL = False
+
+APP_ID = "org.polvo.os.grid"
+ICON_SIZE = 48
+MAX_WIDTH = 900
+FALLBACK_ICON = "application-x-executable"
+
+CSS = b"""
+window {
+    background-color: rgba(10, 25, 41, 0.88);
+}
+.search-entry {
+    background-color: #10293e;
+    color: #e6f1f5;
+    border: 1px solid #1e3a4c;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-family: Cantarell, sans-serif;
+    font-size: 14px;
+}
+.search-entry:focus {
+    border-color: #2dd4bf;
+}
+.app-label {
+    color: #dbe7ee;
+    font-family: Cantarell, sans-serif;
+    font-size: 11px;
+}
+flowboxchild {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 10px 4px;
+}
+flowboxchild:hover, flowboxchild:selected {
+    background-color: rgba(45, 212, 191, 0.18);
+    border-color: #2dd4bf;
+}
+"""
+
+
+def load_icon_pixbuf(app, size=ICON_SIZE):
+    """Pixbuf do ícone do app (48 px) ou None se não houver."""
+    icon = app.get_icon()
+    if icon is None:
+        return None
+    try:
+        if isinstance(icon, Gio.FileIcon):
+            path = icon.get_file().get_path()
+            if path and os.path.exists(path):
+                return GdkPixbuf.Pixbuf.new_from_file_at_scale(
+                    path, size, size, True
+                )
+            return None
+        if isinstance(icon, Gio.ThemedIcon):
+            theme = Gtk.IconTheme.get_default()
+            for name in icon.get_names():
+                info = theme.lookup_icon(
+                    name, size, Gtk.IconLookupFlags.FORCE_SIZE
+                )
+                if info is not None:
+                    return info.load_icon()
+    except GLib.Error:
+        return None
+    return None
+
+
+def launch_app(app):
+    """Lança o app. Terminal=true abre no foot (não há emulador
+    padrão definido na imagem); o resto vai por Gio.AppInfo."""
+    desktop = app if isinstance(app, Gio.DesktopAppInfo) else None
+    if desktop is not None and desktop.get_boolean("Terminal"):
+        cmdline = desktop.get_commandline() or desktop.get_executable() or ""
+        argv = shlex.split(cmdline) if cmdline else []
+        if argv:
+            subprocess.Popen(
+                ["foot", "-e"] + argv, start_new_session=True
+            )
+            return
+    ctx = Gio.AppLaunchContext()
+    app.launch_uris([], ctx)
+
+
+class GridWindow(Gtk.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title="Aplicativos")
+        self.set_decorated(False)
+        self.set_skip_taskbar_hint(True)
+        self.set_skip_pager_hint(True)
+
+        if HAVE_LAYER_SHELL:
+            GtkLayerShell.init_for_window(self)
+            GtkLayerShell.set_layer(self, GtkLayerShell.Layer.OVERLAY)
+            for edge in (
+                GtkLayerShell.Edge.TOP,
+                GtkLayerShell.Edge.BOTTOM,
+                GtkLayerShell.Edge.LEFT,
+                GtkLayerShell.Edge.RIGHT,
+            ):
+                GtkLayerShell.set_anchor(self, edge, True)
+            GtkLayerShell.set_keyboard_mode(
+                self, GtkLayerShell.KeyboardMode.EXCLUSIVE
+            )
+            GtkLayerShell.set_exclusive_zone(self, -1)
+            GtkLayerShell.set_namespace(self, "polvo-grid")
+        else:
+            self.maximize()
+
+        css = Gtk.CssProvider()
+        css.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_screen(
+            self.get_screen(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
+
+        # Fundo clicável: fecha a grade ao clicar fora do conteúdo.
+        self.background = Gtk.EventBox()
+        self.background.set_visible_window(False)
+        self.background.connect("button-press-event", self.on_background_click)
+        self.add(self.background)
+
+        self.content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        self.content.set_halign(Gtk.Align.CENTER)
+        self.content.set_valign(Gtk.Align.CENTER)
+        self.content.set_size_request(MAX_WIDTH, -1)
+        self.background.add(self.content)
+
+        self.search = Gtk.SearchEntry()
+        self.search.set_placeholder_text("Buscar aplicativos…")
+        self.search.get_style_context().add_class("search-entry")
+        self.search.connect("changed", self.on_search_changed)
+        self.search.connect("activate", self.on_search_activate)
+        self.search.connect("key-press-event", self.on_search_key_press)
+        self.content.pack_start(self.search, False, False, 0)
+
+        scrolled = Gtk.ScrolledWindow()
+        scrolled.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scrolled.set_min_content_height(420)
+        scrolled.set_max_content_height(620)
+        scrolled.set_shadow_type(Gtk.ShadowType.NONE)
+        self.content.pack_start(scrolled, True, True, 0)
+
+        self.flowbox = Gtk.FlowBox()
+        self.flowbox.set_selection_mode(Gtk.SelectionMode.SINGLE)
+        self.flowbox.set_homogeneous(True)
+        self.flowbox.set_min_children_per_line(6)
+        self.flowbox.set_max_children_per_line(8)
+        self.flowbox.set_column_spacing(8)
+        self.flowbox.set_row_spacing(8)
+        self.flowbox.set_activate_on_single_click(True)
+        self.flowbox.set_filter_func(self.filter_child, None)
+        self.flowbox.set_sort_func(self.sort_children, None)
+        self.flowbox.connect("child-activated", self.on_child_activated)
+        self.flowbox.connect("key-press-event", self.on_flowbox_key_press)
+        scrolled.add(self.flowbox)
+
+        self.populate()
+        self.connect("key-press-event", self.on_window_key_press)
+        self.connect("delete-event", self.on_delete)
+
+    def populate(self):
+        apps = [
+            a
+            for a in Gio.AppInfo.get_all()
+            if a.should_show() and a.get_display_name() and a.get_commandline()
+        ]
+        apps.sort(key=lambda a: a.get_display_name().casefold())
+        for app in apps:
+            child = self.build_child(app)
+            self.flowbox.add(child)
+        self.flowbox.show_all()
+
+    def build_child(self, app):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.set_halign(Gtk.Align.CENTER)
+
+        pixbuf = load_icon_pixbuf(app)
+        if pixbuf is not None:
+            image = Gtk.Image.new_from_pixbuf(pixbuf)
+        else:
+            image = Gtk.Image.new_from_icon_name(
+                FALLBACK_ICON, Gtk.IconSize.DIALOG
+            )
+            image.set_pixel_size(ICON_SIZE)
+        box.pack_start(image, False, False, 0)
+
+        label = Gtk.Label(label=app.get_display_name())
+        label.set_max_width_chars(14)
+        label.set_line_wrap(True)
+        label.set_lines(2)
+        label.set_justify(Gtk.Justification.CENTER)
+        label.get_style_context().add_class("app-label")
+        box.pack_start(label, False, False, 0)
+
+        child = Gtk.FlowBoxChild()
+        child.add(box)
+        child.app = app
+        child.app_name = app.get_display_name()
+        generic = ""
+        keywords = []
+        if isinstance(app, Gio.DesktopAppInfo):
+            generic = app.get_generic_name() or ""
+            keywords = app.get_keywords() or []
+        child.search_text = " ".join(
+            [app.get_display_name(), generic] + list(keywords)
+        ).casefold()
+        tooltip = generic or app.get_description() or ""
+        if tooltip:
+            child.set_tooltip_text(tooltip)
+        return child
+
+    def filter_child(self, child, _data):
+        query = self.search.get_text().casefold().strip()
+        if not query:
+            return True
+        return query in child.search_text
+
+    @staticmethod
+    def sort_children(a, b, _data):
+        an, bn = a.app_name.casefold(), b.app_name.casefold()
+        return (an > bn) - (an < bn)
+
+    def visible_children(self):
+        return [c for c in self.flowbox.get_children() if c.get_visible()]
+
+    def select_first_visible(self):
+        visible = self.visible_children()
+        if visible:
+            self.flowbox.select_child(visible[0])
+
+    def launch_child(self, child):
+        if child is None:
+            return
+        launch_app(child.app)
+        self.close_grid()
+
+    def close_grid(self):
+        # Destruir a janela encerra o aplicativo: o processo morre,
+        # sem daemon e sem resíduo em memória.
+        self.destroy()
+
+    def on_search_changed(self, _entry):
+        self.flowbox.invalidate_filter()
+        self.select_first_visible()
+
+    def on_search_activate(self, _entry):
+        selected = self.flowbox.get_selected_children()
+        if selected:
+            self.launch_child(selected[0])
+            return
+        visible = self.visible_children()
+        if visible:
+            self.launch_child(visible[0])
+
+    def on_search_key_press(self, _entry, event):
+        if event.keyval in (Gdk.KEY_Down, Gdk.KEY_KP_Down):
+            visible = self.visible_children()
+            if visible:
+                self.flowbox.select_child(visible[0])
+                self.flowbox.grab_focus()
+            return True
+        return False
+
+    def on_flowbox_key_press(self, _flowbox, event):
+        # Digitar com o foco na grade volta o texto para a busca.
+        if event.keyval == Gdk.KEY_BackSpace:
+            text = self.search.get_text()
+            self.search.set_text(text[:-1])
+            self.search.grab_focus()
+            self.search.set_position(-1)
+            return True
+        if event.state & (Gdk.ModifierType.CONTROL_MASK
+                          | Gdk.ModifierType.MOD1_MASK
+                          | Gdk.ModifierType.SUPER_MASK):
+            return False
+        char = Gdk.keyval_to_unicode(event.keyval)
+        if char and chr(char).isprintable():
+            self.search.set_text(self.search.get_text() + chr(char))
+            self.search.grab_focus()
+            self.search.set_position(-1)
+            return True
+        return False
+
+    def on_child_activated(self, _flowbox, child):
+        self.launch_child(child)
+
+    def on_background_click(self, _widget, event):
+        alloc = self.content.get_allocation()
+        if not (alloc.x <= event.x <= alloc.x + alloc.width
+                and alloc.y <= event.y <= alloc.y + alloc.height):
+            self.close_grid()
+            return True
+        return False
+
+    def on_window_key_press(self, _widget, event):
+        if event.keyval == Gdk.KEY_Escape:
+            self.close_grid()
+            return True
+        return False
+
+    def on_delete(self, _widget, _event):
+        # Fechar a janela (ex.: gerenciador) = sair do processo.
+        return False
+
+
+class GridApp(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID,
+                         flags=Gio.ApplicationFlags.FLAGS_NONE)
+        self.window = None
+
+    def do_activate(self):
+        # Instância única: a 2ª ativação (2º Mod+A) esconde a grade
+        # destruindo a janela — o processo sai, sem daemon.
+        if self.window is not None and self.window.get_visible():
+            self.window.destroy()
+            self.window = None
+            return
+        if self.window is None:
+            self.window = GridWindow(self)
+        self.window.show_all()
+        self.window.present()
+        self.window.search.grab_focus()
+
+    def do_startup(self):
+        Gtk.Application.do_startup(self)
+
+
+def main():
+    app = GridApp()
+    return app.run(sys.argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

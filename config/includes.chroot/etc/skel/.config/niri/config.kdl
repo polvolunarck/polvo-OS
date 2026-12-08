@@ -50,17 +50,26 @@ layout {
         left 0
         right 0
         top 32
-        bottom 0
+        bottom 48
     }
 }
 
-// A waybar é lançada com pkill antes para garantir uma única
-// instância: no boot em hardware real (2026-12-08) a barra
-// apareceu duplicada (dois processos waybar). O wrapper mata
-// qualquer waybar existente e lança uma só.
-spawn-at-startup "sh" "-c" "pkill -x waybar; sleep 0.2; exec waybar"
+// Lança a barra superior e o dock inferior (duas instâncias da Waybar).
+// O pkill garante uma única instância de cada (corrige a barra dupla);
+// as duas sobem juntas no mesmo comando para não se matarem — não
+// reutilizar o pkill para lançar uma segunda Waybar separadamente.
+// O dock usa config própria (config-dock) com o módulo wlr/taskbar
+// (lista os apps em execução; funciona com o Niri via protocolo
+// wlr-foreign-toplevel-management; on-click "activate" porque o
+// Niri não tem o conceito de minimizar).
+spawn-at-startup "sh" "-c" "pkill -x waybar; sleep 0.2; waybar & waybar -c $HOME/.config/waybar/config-dock -s $HOME/.config/waybar/style-dock.css &"
 spawn-at-startup "swaybg" "-i" "/usr/share/backgrounds/polvo-os-wallpaper.jpg" "-m" "fill"
 spawn-at-startup "mako"
+# nm-applet (menu de Wi-Fi): vem do network-manager-gnome, já
+# instalado. Aparece na bandeja da Waybar (módulo tray) e abre o
+# menu de redes Wi-Fi ao clicar. Sem ele a barra só mostra o
+# status ("Sem rede") e não há como conectar numa rede.
+spawn-at-startup "nm-applet"
 spawn-at-startup "gnome-keyring-daemon" "--start" "--components=secrets"
 
 prefer-no-csd
@@ -72,6 +81,7 @@ binds {
     Mod+D hotkey-overlay-title="Rodar um aplicativo: fuzzel" { spawn "fuzzel"; }
     Mod+E hotkey-overlay-title="Abrir o gerenciador de arquivos: thunar" { spawn "thunar"; }
     Mod+R hotkey-overlay-title="Executar um comando: fuzzel" { spawn "fuzzel"; }
+    Mod+A hotkey-overlay-title="Mostrar aplicativos: grade" { spawn "polvo-grid"; }
     Mod+Q hotkey-overlay-title="Fechar a janela" { close-window; }
     Mod+O hotkey-overlay-title="Visão geral" { toggle-overview; }
     Mod+Left hotkey-overlay-title="Foco à esquerda" { focus-column-left; }

@@ -24,6 +24,12 @@ systemd
 systemd-sysv
 dbus
 sudo
+# systemd-zram-generator (2026-12-08, otimização #1): cria um
+# dispositivo zram de swap comprimido no boot — o que mais ajuda
+# em PC com pouca RAM. Configuração em
+# /etc/systemd/zram-generator.conf (tamanho = RAM, até 8 GiB,
+# compressão zstd, prioridade 100).
+systemd-zram-generator
 network-manager
 network-manager-gnome
 locales
@@ -45,8 +51,8 @@ user-setup
 # niri é o compositor Wayland scrollable-tiling (Dux Labs).
 # waybar é a barra superior. fuzzel é o lançador de apps.
 # swaybg põe o papel de parede. foot é o terminal Wayland nativo.
-# swaylock é o bloqueio de tela. sway-notification-center é o
-# centro de notificações. xdg-desktop-portal (+gtk e +gnome) é o
+# swaylock é o bloqueio de tela. mako é o daemon de notificações
+# (2026-12-08: substituiu o sway-notification-center, mais leve). xdg-desktop-portal (+gtk e +gnome) é o
 # portal de desktop (o niri os recomenda; sem eles não há
 # seletor de arquivos nem compartilhamento de tela). gnome-keyring
 # é o cofre de senhas (o niri o recomenda). grim/slurp são
@@ -57,10 +63,17 @@ fuzzel
 swaybg
 foot
 swaylock
-sway-notification-center
+# mako é o daemon de notificações Wayland (2026-12-08,
+# otimização #2): substitui o sway-notification-center, bem mais
+# leve. O Niri o lança no autostart (spawn-at-startup "mako").
+# Configuração em ~/.config/mako/config (tema escuro, borda teal).
+mako
 xdg-desktop-portal
 xdg-desktop-portal-gtk
-xdg-desktop-portal-gnome
+# xdg-desktop-portal-gnome REMOVIDO (2026-12-08, otimização #3):
+# menos bibliotecas, mas sem compartilhamento de tela (o portal
+# GNOME é o que provê o screencast). O portal GTK fica e cobre
+# o seletor de arquivos.
 gnome-keyring
 grim
 slurp

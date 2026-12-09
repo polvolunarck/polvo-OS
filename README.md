@@ -11,7 +11,9 @@ A lightweight Debian-based Linux distribution.
 - Polvo Desktop 0.1 (sessão padrão: Niri + shell próprio em Rust),
   com experiência inspirada no GNOME (painel, dock, grade de
   aplicativos, visão geral e pesquisa); a sessão Niri original
-  continua disponível no login
+  continua disponível no login; o GNOME de verdade (otimizado,
+  sessão Wayland) também está disponível no login como alternativa
+  — a sessão padrão continua o Polvo Desktop
 - GNOME-inspired interface
 - Live USB, com persistência opcional
 - Debian Live Installer

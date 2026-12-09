@@ -8,9 +8,10 @@ A lightweight Debian-based Linux distribution.
 
 - Debian 13 Trixie
 - AMD64 / x86_64
-- Niri (compositor Wayland scrollable-tiling), com experiência
-  própria inspirada no GNOME (visão geral de aplicativos, dock,
-  barra superior e pesquisa centralizada)
+- Polvo Desktop 0.1 (sessão padrão: Niri + shell próprio em Rust),
+  com experiência inspirada no GNOME (painel, dock, grade de
+  aplicativos, visão geral e pesquisa); a sessão Niri original
+  continua disponível no login
 - GNOME-inspired interface
 - Live USB, com persistência opcional
 - Debian Live Installer
@@ -75,7 +76,9 @@ ISO 0.1.
   pelo GitHub Actions (release rolante `v0.1-candidate`) e já
   foi testada em VM e em hardware real: o desktop Niri abre no
   PC de teste (Intel HD, sem placa dedicada) e a sessão Wayland
-  sobe com Waybar, Fuzzel, mako e nm-applet.
+  sobe com Waybar, Fuzzel, mako e nm-applet. A sessão padrão
+  agora é o Polvo Desktop (Niri + shell próprio); o login gráfico
+  com o shell subindo ainda não foi provado em hardware real.
 - **Atalhos principais:** Mod+T terminal, Mod+D/Mod+R busca de
   aplicativos (Fuzzel), Mod+A grade de aplicativos, Mod+E arquivos,
   Mod+O visão geral, Mod+L bloqueio de tela, Alt+Tab alternar janelas.

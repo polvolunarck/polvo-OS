@@ -56,6 +56,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+                with:
+                          fetch-depth: 0
 
       - name: Install build dependencies
         run: |
@@ -113,7 +115,22 @@ jobs:
           compression-level: 0
           retention-days: 14
 
-      - name: Publish release
+      - name: Generate release notes
+              run: |
+                        cat > release-body.md <<'EOF'
+                                  Polvo OS 0.2 — build candidata para testes.
+                                  
+                                            ⚠️ Esta é uma build candidata, NÃO uma versão pronta para uso. Serve para validar o primeiro boot, a persistência e o instalador.
+                                            
+                                                      - ISO Live híbrida (UEFI/BIOS) + SHA256SUMS
+                                                                - Base: Debian 13 (Trixie), Niri
+                                                                          - Wi-Fi AIC8800DC NÃO incluído nesta versão (suspenso na 0.1)
+                                                                          
+                                                                                    ## O que mudou
+                                                                                              EOF
+                                                                                                        git log --pretty=format:'- %s (%h)' -15 >> release-body.md
+                                                                                                        
+                                                                                                        - name: Publish release
         # Publica a ISO como asset de uma pré-release rolante, para
         # que o download seja público (sem login). A tag é fixa:
         # cada build atualiza a mesma release e substitui os assets.
@@ -129,11 +146,4 @@ jobs:
             live-image-amd64.hybrid.iso
             SHA256SUMS
           fail_on_unmatched_files: true
-          body: |
-            Polvo OS 0.2 — build candidata para testes.
-
-            ⚠️ Esta é uma build candidata, NÃO uma versão pronta para uso. Serve para validar o primeiro boot, a persistência e o instalador.
-
-            - ISO Live híbrida (UEFI/BIOS) + SHA256SUMS
-            - Base: Debian 13 (Trixie), Niri
-            - Wi-Fi AIC8800DC NÃO incluído nesta versão (suspenso na 0.1)
+          body_path: release-body.md

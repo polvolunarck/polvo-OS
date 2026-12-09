@@ -125,6 +125,15 @@ lightdm-gtk-greeter
 # custa ~140 MB. O Firefox pode voltar se o usuário preferir um
 # navegador completo com extensões.
 epiphany-browser
+# Firefox (2026-12-09, pedido do usuário): navegador completo de
+# volta na ISO, via apt (firefox-esr 153.5.1esr-1~deb13u1, +295,1 MiB
+# instalados — confirma o ~300 MB da dieta). O Epiphany fica como
+# navegador leve alternativo. libavcodec61 é o codec de vídeo H.264:
+# o Recommends de codec do firefox-esr não entra com
+# --apt-recommends false e o libavcodec63 não existe no trixie — sem
+# ele, vídeos H.264 podem não tocar no Firefox.
+firefox-esr
+libavcodec61
 # Flatpak + Flathub (2026-12-08, pedido do usuário): o flatpak é
 # o gerenciador de apps em sandbox e o Flathub é o repositório
 # (a "biblioteca") de apps — é por ele que se instala o Firefox
@@ -136,6 +145,17 @@ epiphany-browser
 # Precisa de rede para instalar apps. O xdg-desktop-portal (já
 # listado) faz a integração com o desktop.
 flatpak
+# Loja de aplicativos (2026-12-09, pedido do usuário): GNOME
+# Software (48.3-2, +28,9 MiB com o plugin) é a loja gráfica — mostra
+# pacotes .deb e o Flathub. O plugin Flatpak é só Suggests do
+# gnome-software, então com --apt-recommends false ele NÃO entra
+# sozinho: tem que estar listado aqui. O remoto Flathub já
+# configurado basta; na primeira abertura com rede a loja baixa os
+# metadados AppStream do Flathub sozinha (sem rede, a aba aparece
+# vazia — esperado). Alternativa plasma-discover descartada no
+# levantamento: +530 MiB (Qt WebEngine), inviável.
+gnome-software
+gnome-software-plugin-flatpak
 pavucontrol
 pipewire
 wireplumber
@@ -153,10 +173,22 @@ pipewire-alsa
 alsa-utils
 file-roller
 gvfs
-# gvfs-backends REMOVIDO na dieta 2026-12-07: custava ~65 MB
-# (puxa samba-libs e uma cadeia de libs) e só serve para pastas
-# de rede (SMB/FTP) no Thunar. O gvfs base fica (lixeira,
-# montagem de dispositivos). Para voltar, listar gvfs-backends.
+# Celular Android via USB — MTP (2026-12-09, pedido do usuário):
+# gvfs-backends traz o backend MTP (gvfsd-mtp + gvfs-mtp-volume-
+# monitor), que faz o Thunar mostrar o celular ao plugar. Custo
+# medido no levantamento: +35,6 MiB (o pacote em si é 1,9 MiB; o
+# grosso é samba-libs, 25,3 MiB). Efeito colateral inseparável: o
+# mesmo pacote traz SMB/FTP/SFTP/NFS de volta no Thunar (a dieta de
+# 2026-12-07 tinha removido isso de propósito). libmtp-runtime é só
+# Recommends do libmtp9t64, então não entra sozinho com
+# --apt-recommends false — sem ele (mtp-probe), aparelhos fora do
+# hwdb podem não ser detectados. mtp-tools é só diagnóstico
+# (mtp-detect etc.), incluído para provar no hardware real se a
+# falha é detecção MTP ou integração com o Thunar. O Android precisa
+# estar em modo "Transferência de arquivos (MTP)".
+gvfs-backends
+mtp-tools
+libmtp-runtime
 
 # Hardware e firmware
 # Dieta 2026-12-07 (usuário: "2gb não é leve"): firmware-linux

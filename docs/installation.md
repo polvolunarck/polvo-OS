@@ -68,7 +68,12 @@ em Rust) com painel superior (relógio, indicadores, botão Atividades),
 dock inferior, grade de aplicativos, visão geral e configurações
 rápidas; tema Adwaita-dark com fonte Cantarell, papel de parede
 próprio. A sessão Niri original (Waybar + Fuzzel) continua disponível
-no seletor de sessão do login.
+no seletor de sessão do login, assim como o GNOME de verdade
+(otimizado, sessão Wayland) — para usá-lo, saia da sessão, escolha
+"GNOME" no seletor de sessão do LightDM e entre. Atenção: no
+hardware-alvo (Ironlake, OpenGL 2.1) o GNOME Shell usa renderização
+por software (llvmpipe) e tende a ser pesado; o Polvo Desktop
+continua sendo a sessão padrão e recomendada.
 
 - [ ] Polvo Desktop abre com o shell próprio (painel + dock inferior)
 - [ ] Rede cabeada / Wi-Fi listada no NetworkManager (ícone na bandeja)

@@ -21,7 +21,7 @@ Ou use um gravador gráfico (Balena Etcher, Rufus em modo DD).
 ## 2. Boot
 
 - Boot pelo pendrive (UEFI ou BIOS — a ISO é híbrida).
-- O sistema entra no Live com Niri (compositor Wayland) + LightDM.
+- O sistema entra no Live com o Polvo Desktop (Niri + shell próprio) + LightDM.
 - Usuário live padrão do Debian Live: `user` (senha `live`).
 
 ## 3. Persistência (opcional)
@@ -63,15 +63,14 @@ versão futura.
 
 ## 6. Primeiro boot — o que conferir
 
-A interface Polvo OS já vem na ISO: Niri (compositor Wayland) com
-barra superior escura (botão Atividades, espaços de trabalho,
-relógio centralizado com calendário ao clicar, rede, áudio,
-bateria e bandeja do sistema), dock em baixo com os aplicativos
-abertos, visão geral (Mod+O ou botão Atividades), busca de
-aplicativos com Fuzzel (Mod+D ou Mod+R), tema Adwaita-dark com
-fonte Cantarell, papel de parede próprio.
+A sessão padrão já vem na ISO: Polvo Desktop (Niri + shell próprio
+em Rust) com painel superior (relógio, indicadores, botão Atividades),
+dock inferior, grade de aplicativos, visão geral e configurações
+rápidas; tema Adwaita-dark com fonte Cantarell, papel de parede
+próprio. A sessão Niri original (Waybar + Fuzzel) continua disponível
+no seletor de sessão do login.
 
-- [ ] Niri abre com a interface Polvo OS (barra superior + dock inferior)
+- [ ] Polvo Desktop abre com o shell próprio (painel + dock inferior)
 - [ ] Rede cabeada / Wi-Fi listada no NetworkManager (ícone na bandeja)
 - [ ] Som (PipeWire) funcionando
 - [ ] Instalador abre sem erro (modo texto)

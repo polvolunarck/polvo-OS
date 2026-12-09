@@ -117,17 +117,20 @@ jobs:
         # Publica a ISO como asset de uma pré-release rolante, para
         # que o download seja público (sem login). A tag é fixa:
         # cada build atualiza a mesma release e substitui os assets.
+        # A tag v0.1-candidate é a release OFICIAL da 0.1 — não usar
+        # aqui, senão o próximo build reverte a oficial para
+        # pré-release e troca o ISO.
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1-candidate
-          name: Polvo OS 0.1 — build candidata
+          tag_name: v0.2-candidate
+          name: Polvo OS 0.2 — build candidata
           prerelease: true
           files: |
             live-image-amd64.hybrid.iso
             SHA256SUMS
           fail_on_unmatched_files: true
           body: |
-            Polvo OS 0.1 — build candidata para testes.
+            Polvo OS 0.2 — build candidata para testes.
 
             ⚠️ Esta é uma build candidata, NÃO uma versão pronta para uso. Serve para validar o primeiro boot, a persistência e o instalador.
 

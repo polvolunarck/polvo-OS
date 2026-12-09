@@ -190,6 +190,42 @@ gvfs-backends
 mtp-tools
 libmtp-runtime
 
+# GNOME de verdade, otimizado, como sessão ALTERNATIVA (2026-12-09,
+# pedido do usuário "o gnome optimizado"): o GNOME real entra na ISO
+# como opção no seletor de sessão do LightDM — a sessão PADRÃO
+# continua o Polvo Desktop (autologin polvo; user-session e
+# autologin-session NÃO mudam). Rota escolhida no levantamento
+# (levantamento-gnome-20261209.md): conjunto mínimo curado (b+),
+# NÃO o metapacote gnome-core — o gnome-core puxa gdm3 como Depends
+# forçado (risco de o debconf trocar o gerenciador de login e quebrar
+# o autologin) e custa +1.056,9 MiB instalados (406 pacotes: docs,
+# acessibilidade, WebKitGTK 4.1, impressão, 20+ apps). A rota (b+)
+# custa +360,6 MiB instalados (153 pacotes novos), ISO estimada
+# ≈ 1,43 GiB (folga de ≈ 579 MiB até o limite de 2 GiB). O
+# gnome-session instala /usr/share/wayland-sessions/gnome.desktop e
+# o LightDM já lança sessões Wayland desse diretório (precedente:
+# niri/polvo.desktop). Só a sessão Wayland aparece (a Xorg vive no
+# gnome-session-xsession, só Recommends, não entra). xdg-desktop-
+# portal-gnome e nautilus entram sozinhos via Depends do
+# gnome-session; gdm3 NÃO entra (só Recommends do gnome-shell).
+# low-memory-monitor (53 KiB) e power-profiles-daemon (186 KiB) são
+# Recommends que não entram sozinhos — listados porque valem o custo:
+# o primeiro dá ao Shell o mecanismo de resposta a pouca memória
+# (3 GB RAM + llvmpipe) e o segundo alimenta o painel de energia do
+# controle. HONESTO: no Ironlake (OpenGL 2.1) o GNOME Shell cai para
+# renderização por software (llvmpipe) — a otimização reduz peso,
+# não dá aceleração por hardware; a sessão é alternativa e o teste
+# em hardware real continua pendente.
+gnome-shell
+gnome-session
+gnome-control-center
+gnome-settings-daemon
+gnome-backgrounds
+libpam-gnome-keyring
+gnome-terminal
+low-memory-monitor
+power-profiles-daemon
+
 # Hardware e firmware
 # Dieta 2026-12-07 (usuário: "2gb não é leve"): firmware-linux
 # (~104 MB, inclui firmware-amd-graphics de GPU AMD) e

@@ -115,8 +115,18 @@ jobs:
           compression-level: 0
           retention-days: 14
 
-
       - name: Generate release notes
+        # CORREÇÃO FASE 20 (builds #85/#86): este passo falhava em 0 s
+        # com exit code 128 — o `git log` é o primeiro uso de git num
+        # `run` depois do checkout e, no container (root) sobre o
+        # workspace montado do runner, o git recusa o repositório por
+        # "dubious ownership". O `git config --global --add
+        # safe.directory` abaixo trata a causa provável.
+        # O changelog é INFORMATIVO: uma falha aqui NUNCA pode impedir
+        # a publicação da ISO. Por isso o `git log` tem fallback
+        # (`|| echo ...`): se o git falhar por qualquer motivo, o
+        # corpo sai sem a lista de commits e o passo termina com
+        # sucesso — o build não falha por causa do changelog.
         run: |
           echo 'Polvo OS 0.2 — build candidata para testes.' > release-body.md
           echo '' >> release-body.md
@@ -127,7 +137,8 @@ jobs:
           echo '- Wi-Fi AIC8800DC NÃO incluído nesta versão (suspenso na 0.1)' >> release-body.md
           echo '' >> release-body.md
           echo '## O que mudou' >> release-body.md
-          git log --pretty=format:'- %s (%h)' -15 >> release-body.md
+          git config --global --add safe.directory "$GITHUB_WORKSPACE" || true
+          git log --pretty=format:'- %s (%h)' -15 >> release-body.md || echo '- (changelog indisponível nesta build)' >> release-body.md
 
       - name: Publish release
         # Publica a ISO como asset de uma pré-release rolante, para

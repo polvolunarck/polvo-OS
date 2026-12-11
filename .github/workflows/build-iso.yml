@@ -54,6 +54,30 @@ jobs:
       options: --privileged
 
     steps:
+      - name: Install git for checkout
+        # CORREÇÃO FASE 22 (causa raiz do changelog vazio no build #87):
+        # a imagem debian:trixie NÃO traz git (manifest oficial do
+        # rootfs: 78 pacotes, sem git). Sem git no PATH, o
+        # actions/checkout@v4 cai no fallback de baixar o repositório
+        # como tarball via API REST — e o workspace fica SEM diretório
+        # .git. O `git log` do passo "Generate release notes" falha
+        # então com exit 128 ("not a git repository"), e NENHUM
+        # safe.directory resolve isso (a hipótese "dubious ownership"
+        # da Fase 20 está FALSIFICADA: com .git ausente, o git falha
+        # mesmo com safe.directory correto — provado localmente).
+        # Instalar o git ANTES do checkout faz o checkout ser um clone
+        # git de verdade (fetch-depth: 0), e o `git log` passa a
+        # funcionar. O passo "Install build dependencies" continua a
+        # instalar git + ca-certificates (idempotente); manter os dois
+        # é intencional — este passo existe só para o checkout.
+        # ca-certificates é necessário aqui: sem ele o `git fetch`
+        # do checkout falha na verificação do certificado HTTPS.
+        # Os passos `run` correm no MESMO container, por isso o git
+        # instalado aqui continua disponível no Checkout.
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y git ca-certificates
+
       - name: Checkout
         uses: actions/checkout@v4
         with:
@@ -116,12 +140,19 @@ jobs:
           retention-days: 14
 
       - name: Generate release notes
-        # CORREÇÃO FASE 20 (builds #85/#86): este passo falhava em 0 s
-        # com exit code 128 — o `git log` é o primeiro uso de git num
-        # `run` depois do checkout e, no container (root) sobre o
-        # workspace montado do runner, o git recusa o repositório por
-        # "dubious ownership". O `git config --global --add
-        # safe.directory` abaixo trata a causa provável.
+        # FASE 20 (builds #85/#86): este passo falhava em 0 s com exit
+        # code 128. A hipótese então era "dubious ownership" (o `git
+        # log` seria o primeiro uso de git num `run` depois do
+        # checkout, rodando como root sobre o workspace montado).
+        # FASE 22 — hipótese FALSIFICADA: a causa raiz é que a imagem
+        # debian:trixie NÃO traz git, então o checkout baixa o repo
+        # como tarball via API REST e o workspace fica SEM .git; o
+        # `git log` falha com "not a git repository" (também 128).
+        # A correção está no passo "Install git for checkout", antes
+        # do Checkout. O `safe.directory` abaixo fica como
+        # belt-and-braces (inócuo se o checkout for um clone root;
+        # protege se os arquivos vierem com outro dono) e o fallback
+        # fica como rede de segurança.
         # O changelog é INFORMATIVO: uma falha aqui NUNCA pode impedir
         # a publicação da ISO. Por isso o `git log` tem fallback
         # (`|| echo ...`): se o git falhar por qualquer motivo, o

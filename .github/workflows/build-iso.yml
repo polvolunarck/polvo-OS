@@ -1,4 +1,4 @@
-# Polvo OS — Build Polvo OS (ISO 0.1 Live)
+# Polvo OS — Build da ISO (nomeada pela fase, ver arquivo FASE)
 #
 # Como funciona: você altera o projeto no Termux, envia ao GitHub,
 # o Actions inicia o Debian Trixie, o live-build monta o sistema e
@@ -38,6 +38,9 @@ on:
       - 'auto/**'
       - 'config/**'
       - '.github/workflows/**'
+      # FASE 24: mudar o número da fase dispara build novo, para a
+      # ISO e a release saírem renomeadas na hora.
+      - 'FASE'
 
 permissions:
   # contents: write é necessário para criar/atualizar a release
@@ -83,6 +86,29 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Read phase (FASE file)
+        # FASE 24 (pedido do usuário, 2026-12-11): nomear a ISO e a
+        # release pelo NÚMERO DA FASE, não pela versão. A fonte é o
+        # arquivo FASE na raiz do repo (só o número, ex.: "24"),
+        # atualizado a cada fase. Alternativas descartadas: input do
+        # workflow_dispatch (build por push não saberia a fase e é
+        # fácil esquecer), parse da mensagem de commit (frágil) e
+        # tag git por fase (cerimônia extra; a tag de publicação
+        # continua sendo o alvo rolante interno — ver Publish).
+        # Se o FASE faltar ou não for um número, o build PARA aqui:
+        # melhor falhar alto do que publicar ISO com nome errado.
+        run: |
+          FASE="$(tr -d '[:space:]' < FASE)"
+          case "$FASE" in
+            ''|*[!0-9]*)
+              echo "ERRO: arquivo FASE inválido: '$FASE' (esperado só o número da fase)" >&2
+              exit 1
+              ;;
+          esac
+          echo "FASE=$FASE" >> "$GITHUB_ENV"
+          echo "ISO_NAME=polvo-os-fase${FASE}.iso" >> "$GITHUB_ENV"
+          echo "Fase atual: $FASE (ISO: polvo-os-fase${FASE}.iso)"
+
       - name: Install build dependencies
         run: |
           apt-get update
@@ -123,17 +149,21 @@ jobs:
         run: |
           lb build
 
-      - name: Generate checksum
+      - name: Rename ISO by phase and generate checksum
+        # FASE 24: o live-build sempre gera live-image-amd64.hybrid.iso;
+        # renomeamos para polvo-os-fase<N>.iso ANTES do checksum, para
+        # o SHA256SUMS apontar para o nome final publicado.
         run: |
-          sha256sum live-image-amd64.hybrid.iso \
-            > SHA256SUMS
+          mv live-image-amd64.hybrid.iso "$ISO_NAME"
+          sha256sum "$ISO_NAME" > SHA256SUMS
+          cat SHA256SUMS
 
       - name: Upload ISO
         uses: actions/upload-artifact@v4
         with:
-          name: polvo-os-amd64
+          name: polvo-os-fase${{ env.FASE }}
           path: |
-            live-image-amd64.hybrid.iso
+            ${{ env.ISO_NAME }}
             SHA256SUMS
           if-no-files-found: error
           compression-level: 0
@@ -159,13 +189,13 @@ jobs:
         # corpo sai sem a lista de commits e o passo termina com
         # sucesso — o build não falha por causa do changelog.
         run: |
-          echo 'Polvo OS 0.2 — build candidata para testes.' > release-body.md
+          echo "Polvo OS — Fase $FASE (build candidata para testes)." > release-body.md
           echo '' >> release-body.md
           echo '⚠️ Esta é uma build candidata, NÃO uma versão pronta para uso. Serve para validar o primeiro boot, a persistência e o instalador.' >> release-body.md
           echo '' >> release-body.md
           echo '- ISO Live híbrida (UEFI/BIOS) + SHA256SUMS' >> release-body.md
           echo '- Base: Debian 13 (Trixie), Niri' >> release-body.md
-          echo '- Wi-Fi AIC8800DC NÃO incluído nesta versão (suspenso na 0.1)' >> release-body.md
+          echo '- Wi-Fi AIC8800DC NÃO incluído nesta build (suspenso desde a 0.1)' >> release-body.md
           echo '' >> release-body.md
           echo '## O que mudou' >> release-body.md
           git config --global --add safe.directory "$GITHUB_WORKSPACE" || true
@@ -178,13 +208,20 @@ jobs:
         # A tag v0.1-candidate é a release OFICIAL da 0.1 — não usar
         # aqui, senão o próximo build reverte a oficial para
         # pré-release e troca o ISO.
+        # FASE 24: o TÍTULO da release e o nome da ISO levam o número
+        # da fase (pedido do usuário). A TAG continua v0.2-candidate
+        # de propósito: ela é só o alvo interno rolante da publicação
+        # (o usuário pediu nome da ISO e da release, não a tag);
+        # trocar a tag a cada fase criaria uma release nova por fase,
+        # quebraria os links existentes e a lógica de proteção da
+        # oficial. O que o usuário vê — título e arquivo — é a fase.
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v0.2-candidate
-          name: Polvo OS 0.2 — build candidata
+          name: Polvo OS — Fase ${{ env.FASE }}
           prerelease: true
           files: |
-            live-image-amd64.hybrid.iso
+            ${{ env.ISO_NAME }}
             SHA256SUMS
           fail_on_unmatched_files: true
           body_path: release-body.md

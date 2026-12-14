@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Sair / trocar sessão
+Comment=Encerra a sessão atual e volta à tela de login para escolher outra sessão
+Exec=/usr/local/lib/polvo/polvo-logout.sh
+Icon=system-log-out
+Terminal=false
+Categories=System;Settings;
+Keywords=sair;logout;sessão;trocar sessão;login;

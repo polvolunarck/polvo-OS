@@ -116,8 +116,16 @@ gnome-themes-extra
 fonts-cantarell
 
 # Gerenciador de login (lança a sessão Wayland do Niri)
+# Fase 27: sem autologin, o greeter GTK do LightDM roda em Xorg.
+# Sem xserver-xorg-core o lightdm.service falhava e o boot caia no
+# tty1 (provado na VM). O autologin antigo escondia isso porque
+# lancava a sessao Wayland direto, sem greeter. Modosetting vem no
+# core; libinput da teclado/mouse no greeter; fbdev e o fallback.
 lightdm
 lightdm-gtk-greeter
+xserver-xorg-core
+xserver-xorg-input-libinput
+xserver-xorg-video-fbdev
 
 # Ferramentas
 # Navegador: epiphany-browser (GNOME Web, WebKitGTK) no lugar do

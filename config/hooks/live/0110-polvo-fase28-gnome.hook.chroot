@@ -1,0 +1,49 @@
+#!/bin/sh
+# Polvo OS — Fase 28 (frente GNOME + git). Hook de build (chroot).
+# Destino no repo: config/hooks/live/0110-polvo-fase28-gnome.hook.chroot
+# (depois do 0100-polvo-fase26; os includes já foram copiados quando
+# os hooks rodam).
+set -e
+
+# 1) Compila os schemas com o override 99_polvo-gnome. Sem isto o
+#    arquivo em includes.chroot não entra no gschemas.compiled.
+#    Se o override estiver inválido, o build FALHA aqui (de propósito:
+#    melhor falhar no build do que publicar GNOME sem os defaults).
+glib-compile-schemas /usr/share/glib-2.0/schemas
+
+# Conferência barata dos defaults que a fase promete:
+test "$(gsettings get org.gnome.desktop.wm.preferences button-layout)" \
+    = "'appmenu:minimize,maximize,close'"
+test "$(gsettings get org.gnome.desktop.interface enable-animations)" \
+    = "false"
+
+# 2) Máscaras globais de plugins do gnome-settings-daemon sem função
+#    neste hardware (cada um é um processo residente na sessão GNOME):
+#    - Wacom: sem mesa digitalizadora
+#    - Smartcard: sem leitor de cartão
+#    - Wwan: sem modem 3G/4G (ModemManager nem está na imagem)
+#    - Sharing: sem rygel na imagem, nada para compartilhar
+#    - PrintNotifications: sem cups na imagem, sem impressora
+#    - UsbProtection: sem usbguard na imagem, plugin inerte
+#    A sessão pede esses alvos com Wants= (só org.gnome.Shell.target é
+#    Requires=), então mascarar o .service não derruba o login — mas
+#    isso TEM que ser provado na VM (login GNOME + --failed) antes de
+#    fechar a fase. Mesmo mecanismo das máscaras da Fase 26
+#    (waybar/mako/localsearch-3).
+#    NÃO mascarados de propósito: Color (é a luz noturna),
+#    A11ySettings (acessibilidade), Housekeeping, Datetime, Power,
+#    Keyboard, MediaKeys, Sound, Rfkill, ScreensaverProxy, XSettings.
+for unit in \
+    org.gnome.SettingsDaemon.Wacom.service \
+    org.gnome.SettingsDaemon.Smartcard.service \
+    org.gnome.SettingsDaemon.Wwan.service \
+    org.gnome.SettingsDaemon.Sharing.service \
+    org.gnome.SettingsDaemon.PrintNotifications.service \
+    org.gnome.SettingsDaemon.UsbProtection.service
+do
+    systemctl --global mask "$unit"
+done
+
+# 3) git presente de verdade (a lista de pacotes promete; aqui prova).
+git --version
+command -v ssh >/dev/null

@@ -40,6 +40,11 @@ flatpak remote-add --system --if-not-exists flathub /etc/flatpak/remotes.d/flath
 
 # --- Sessão: caminho visível de sair ---
 chmod 0755 /usr/local/lib/polvo/polvo-logout.sh
+# Seletor de sessão limpo: GNOME duplicado (gnome.desktop e
+# gnome-wayland.desktop, mesmo Exec) e Default Xsession (X11 sem
+# xserver, quebrado) só confundem na hora de trocar de sessão.
+rm -f /usr/share/wayland-sessions/gnome-wayland.desktop \
+      /usr/share/xsessions/lightdm-xsession.desktop
 
 # --- Desempenho ao abrir apps ---
 # Waybar/mako já sobem pelas configs das sessões Polvo/Niri; os

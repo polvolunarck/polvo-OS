@@ -189,9 +189,7 @@ jobs:
         # corpo sai sem a lista de commits e o passo termina com
         # sucesso — o build não falha por causa do changelog.
         run: |
-          echo "Polvo OS — Fase $FASE (build candidata para testes)." > release-body.md
-          echo '' >> release-body.md
-          echo '⚠️ Esta é uma build candidata, NÃO uma versão pronta para uso. Serve para validar o primeiro boot, a persistência e o instalador.' >> release-body.md
+          echo "Polvo OS — Fase $FASE." > release-body.md
           echo '' >> release-body.md
           echo '- ISO Live híbrida (UEFI/BIOS) + SHA256SUMS' >> release-body.md
           echo '- Base: Debian 13 (Trixie), Niri' >> release-body.md
@@ -202,24 +200,23 @@ jobs:
           git log --pretty=format:'- %s (%h)' -15 >> release-body.md || echo '- (changelog indisponível nesta build)' >> release-body.md
 
       - name: Publish release
-        # Publica a ISO como asset de uma pré-release rolante, para
-        # que o download seja público (sem login). A tag é fixa:
-        # cada build atualiza a mesma release e substitui os assets.
-        # A tag v0.1-candidate é a release OFICIAL da 0.1 — não usar
-        # aqui, senão o próximo build reverte a oficial para
-        # pré-release e troca o ISO.
-        # FASE 24: o TÍTULO da release e o nome da ISO levam o número
-        # da fase (pedido do usuário). A TAG continua v0.2-candidate
-        # de propósito: ela é só o alvo interno rolante da publicação
-        # (o usuário pediu nome da ISO e da release, não a tag);
-        # trocar a tag a cada fase criaria uma release nova por fase,
-        # quebraria os links existentes e a lógica de proteção da
-        # oficial. O que o usuário vê — título e arquivo — é a fase.
+        # FASE 28 (ordem do usuário, 2026-12-14): de agora em diante
+        # as releases são OFICIAIS, não pré-release/rascunho — "o
+        # sistema já esta feito, não precisa ficar botando em
+        # rascunho" / "de agora em diante faço como release oficial".
+        # A tag passa a ser POR FASE (fase-<N>): cada fase publica a
+        # sua própria release oficial e nenhum build sobrescreve a
+        # release oficial de uma fase anterior. Recompilar a MESMA
+        # fase atualiza só a release daquela fase. As tags antigas
+        # v0.1-candidate (oficial 0.1) e v0.2-candidate (Fase 28
+        # promovida a oficial) NÃO são usadas aqui e ficam intactas.
+        # Título e ISO continuam pelo número da fase (Fase 24).
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.2-candidate
+          tag_name: fase-${{ env.FASE }}
           name: Polvo OS — Fase ${{ env.FASE }}
-          prerelease: true
+          prerelease: false
+          make_latest: true
           files: |
             ${{ env.ISO_NAME }}
             SHA256SUMS

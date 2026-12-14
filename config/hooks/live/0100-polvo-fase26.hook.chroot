@@ -1,0 +1,56 @@
+#!/bin/sh
+# Fase 26 — correções do primeiro teste em hardware real:
+# loja vazia, lentidão ao abrir apps, sem troca de sessão e
+# login automático removido com usuário próprio do usuário.
+set -e
+
+# --- Usuário live próprio (sem autologin) ---
+# O bootappend-live (auto/config) passa username=polvolunarck e
+# noautologin. Criar o usuário já na imagem fixa nome, home, grupos
+# e a senha definida pelo usuário (só o hash vai no repo/ISO).
+# O live-config vê o usuário existente e não recria; os componentes
+# sudo/policykit continuam valendo para ele no boot live.
+if ! id polvolunarck >/dev/null 2>&1; then
+    _groups=""
+    for _g in audio cdrom dip floppy video plugdev netdev powerdev scanner bluetooth debian-tor sudo; do
+        if getent group "$_g" >/dev/null 2>&1; then
+            _groups="${_groups:+$_groups,}$_g"
+        fi
+    done
+    useradd --create-home --uid 1000 --shell /bin/bash \
+        --comment polvolunarck --groups "$_groups" polvolunarck
+fi
+usermod --password '$6$mz8.SuNMsYqxJ8SD$asD7ln/vpEc.UR8Ddg7Zuic3l24LEvhDd03Ra8q19leg8Pn/VtlrFsr3R7pi0/vGQLkXftBexK.anXmjit8Ne1' polvolunarck
+mkdir -p /var/lib/AccountsService/users
+cat > /var/lib/AccountsService/users/polvolunarck <<'EOF'
+[User]
+Session=polvo
+XSession=polvo
+SystemAccount=false
+EOF
+
+# --- Loja: remoto Flathub inicializado na imagem ---
+# Causa raiz da loja vazia (Fase 26): faltava ca-certificates
+# (agora na lista de pacotes); sem trust store o download do
+# catálogo do Flathub falhava no TLS. O remotes.d importaria
+# sozinho no primeiro uso; inicializar aqui só deixa o repo do
+# sistema pronto. O catálogo AppStream NÃO vai embutido (pesado
+# e envelhece): a loja baixa na primeira abertura com rede.
+flatpak remote-add --system --if-not-exists flathub /etc/flatpak/remotes.d/flathub.flatpakrepo
+
+# --- Sessão: caminho visível de sair ---
+chmod 0755 /usr/local/lib/polvo/polvo-logout.sh
+
+# --- Desempenho ao abrir apps ---
+# Waybar/mako já sobem pelas configs das sessões Polvo/Niri; os
+# serviços de usuário duplicavam barra e daemon de notificações.
+# localsearch (indexador) não é necessário neste desktop leve.
+systemctl --global mask waybar.service mako.service localsearch-3.service
+# Caches que faltavam: primeira abertura de app GTK pagava a
+# varredura de fontes/ícones no hardware antigo.
+fc-cache -f >/dev/null 2>&1 || true
+for _theme in /usr/share/icons/hicolor /usr/share/icons/Adwaita; do
+    if [ -d "$_theme" ]; then
+        gtk-update-icon-cache -f "$_theme" >/dev/null 2>&1 || true
+    fi
+done

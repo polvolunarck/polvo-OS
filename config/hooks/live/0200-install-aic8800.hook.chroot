@@ -164,6 +164,10 @@ LOADFW_KO="$SRC_DIR/drivers/aic8800/aic_load_fw/aic_load_fw.ko"
 log "módulos gerados: aic8800_fdrv.ko, aic_load_fw.ko"
 
 # ------------------------------------------------------------------ instalar
+# Strip de debug: sem isto os .ko somam ~28 MB (simbolos de debug) na
+# imagem. --strip-debug preserva .modinfo (vermagic/aliases/firmware),
+# conferidos logo abaixo depois da instalacao.
+strip --strip-debug "$FDRV_KO" "$LOADFW_KO"
 mkdir -p "$MODDESTDIR"
 install -p -m 644 "$FDRV_KO" "$MODDESTDIR/aic8800_fdrv.ko"
 install -p -m 644 "$LOADFW_KO" "$MODDESTDIR/aic_load_fw.ko"
@@ -252,7 +256,7 @@ log "removendo dependências de compilação e headers"
 # na imagem final; o hook arquivado o purgava junto com $BUILD_DEPS e
 # regrediria a loja. kmod e dependencia de runtime (modprobe/depmod).
 apt-mark manual ca-certificates kmod >> "$LOG" 2>&1 || true
-apt-get purge -y build-essential bc curl xz-utils "linux-headers-$KVER" linux-headers-amd64 >> "$LOG" 2>&1 \
+apt-get purge -y build-essential bc curl xz-utils make binutils patch "linux-headers-$KVER" linux-headers-amd64 >> "$LOG" 2>&1 \
     || log "AVISO: purge das dependências de compilação falhou — ver $LOG (o módulo já está instalado, mas a imagem pode ficar maior)"
 apt-get autoremove -y --purge >> "$LOG" 2>&1 || true
 apt-get clean >> "$LOG" 2>&1 || true
@@ -263,6 +267,8 @@ apt-get clean >> "$LOG" 2>&1 || true
 [ -f /etc/ssl/certs/ca-certificates.crt ] || die "ca-certificates sumiu na limpeza (regressao Fase 26) — abortando"
 [ ! -x /usr/bin/gcc ] || die "gcc ficou na imagem final — abortando"
 [ ! -x /usr/bin/dkms ] || die "dkms ficou na imagem final — abortando"
+[ ! -x /usr/bin/make ] || die "make ficou na imagem final — abortando"
+[ ! -x /usr/bin/ld ] || die "binutils (ld) ficou na imagem final — abortando"
 log "tamanhos: $(du -sh "$MODDESTDIR" /lib/firmware/aic8800DC | tr '\n' ' ')"
 depmod -a "$KVER" >> "$LOG" 2>&1 || die "depmod final falhou"
 

@@ -21,8 +21,8 @@ lb config noauto \
     --apt-recommends false \
     --firmware-chroot false \
     --firmware-binary true \
-    --bootappend-live "boot=live components username=polvolunarck user-fullname=polvolunarck noautologin keyboard-layouts=br keyboard-variants=abnt2" \
-    --bootappend-live-failsafe "boot=live components username=polvolunarck user-fullname=polvolunarck noautologin keyboard-layouts=br keyboard-variants=abnt2 memtest noapic noapm nodma nomce nosmp nosplash vga=788" \
+    --bootappend-live "boot=live components username=polvolunarck user-fullname=polvolunarck noautologin keyboard-layouts=br keyboard-variants=abnt2 timezone=America/Sao_Paulo" \
+    --bootappend-live-failsafe "boot=live components username=polvolunarck user-fullname=polvolunarck noautologin keyboard-layouts=br keyboard-variants=abnt2 timezone=America/Sao_Paulo memtest noapic noapm nodma nomce nosmp nosplash vga=788" \
     --iso-application "Polvo OS" \
     --iso-publisher "Polvo OS Project" \
     --iso-volume "POLVO_OS" \

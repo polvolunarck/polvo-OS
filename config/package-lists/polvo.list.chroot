@@ -42,9 +42,10 @@ live-config
 live-config-systemd
 live-tools
 # user-setup é o pacote que o hook 0030-user-setup do live-config
-# usa para criar o usuário live ("user", senha "live") no boot.
-# Sem ele o hook desiste em silêncio, o usuário nunca é criado e
-# o autologin (console e lightdm) falha — testado na VM em 2026-12-06.
+# usa no boot. Na Fase 26 o usuário live próprio (polvolunarck,
+# senha definida pelo usuário) já nasce no hook de build e o
+# bootappend-live passa username/noautologin: o boot cai no
+# greeter do LightDM, sem login automático.
 user-setup
 
 # Desktop Niri (Wayland)
@@ -144,6 +145,13 @@ libavcodec61
 # remoto já aparece pronto, sem precisar de `flatpak remote-add`.
 # Precisa de rede para instalar apps. O xdg-desktop-portal (já
 # listado) faz a integração com o desktop.
+# ca-certificates (Fase 26, causa raiz da loja vazia no hardware
+# real): é só Recommends do flatpak/libcurl e o build usa
+# --apt-recommends false, então ficou fora da imagem; sem
+# /etc/ssl/certs toda conexão HTTPS ao Flathub falhava na
+# verificação TLS (curl 77) e o catálogo nunca baixava, mesmo
+# conectado. Tem que estar listado explicitamente.
+ca-certificates
 flatpak
 # Loja de aplicativos (2026-12-09, pedido do usuário): GNOME
 # Software (48.3-2, +28,9 MiB com o plugin) é a loja gráfica — mostra
@@ -193,8 +201,8 @@ libmtp-runtime
 # GNOME de verdade, otimizado, como sessão ALTERNATIVA (2026-12-09,
 # pedido do usuário "o gnome optimizado"): o GNOME real entra na ISO
 # como opção no seletor de sessão do LightDM — a sessão PADRÃO
-# continua o Polvo Desktop (autologin polvo; user-session e
-# autologin-session NÃO mudam). Rota escolhida no levantamento
+# continua o Polvo Desktop (user-session=polvo; sem autologin
+desde a Fase 26, greeter no boot). Rota escolhida no levantamento
 # (levantamento-gnome-20261209.md): conjunto mínimo curado (b+),
 # NÃO o metapacote gnome-core — o gnome-core puxa gdm3 como Depends
 # forçado (risco de o debconf trocar o gerenciador de login e quebrar

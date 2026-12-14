@@ -1,0 +1,10 @@
+#!/bin/sh
+# Fase 28 (horario): fuso America/Sao_Paulo + horario automatico (NTP).
+set -e
+ln -sf /usr/share/zoneinfo/America/Sao_Paulo /etc/localtime
+echo "America/Sao_Paulo" > /etc/timezone
+# systemd-timesyncd vem da lista de pacotes; habilitar no boot.
+systemctl enable systemd-timesyncd.service
+# Falha alto se o pacote nao entrou (sem NTP o pedido nao fecha).
+test -x /usr/lib/systemd/systemd-timesyncd
+echo "polvo-horario: America/Sao_Paulo + systemd-timesyncd habilitado"

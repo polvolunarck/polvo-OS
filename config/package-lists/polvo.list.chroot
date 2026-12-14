@@ -293,3 +293,6 @@ wireless-regdb
 # (HTTPS já funciona: ca-certificates está na lista desde a Fase 26).
 git
 openssh-client
+
+# Horario automatico (NTP) + fuso America/Sao_Paulo via hook 0120.
+systemd-timesyncd

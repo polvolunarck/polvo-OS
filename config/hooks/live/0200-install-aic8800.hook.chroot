@@ -24,9 +24,12 @@
 #    (ver docs/wifi-aic8800dc.md — os firmwares das branches DIFEREM).
 #  - Sem DKMS na imagem final: módulo pré-compilado aqui; as
 #    ferramentas de compilação são removidas ao fim do hook.
-#  - Firmware: SÓ fw/aic8800DC (22 arquivos). Não copiar fw/aic8800*
-#    inteiro — os outros chips (D80, D80N, DLN...) pesam ~6,6 MB e
-#    não são necessários para o AIC8800DC.
+#  - Firmware: fw/aic8800DC (22 arquivos) + fw/aic8800D80 (18 arquivos).
+#    O adaptador real do usuário é a69c:8d80 (chip AIC8800D80, NÃO 88dc)
+#    e pede /lib/firmware/aic8800D80/*_u02.bin — provado no dmesg do
+#    reteste de 2026-12-14 (erro -2 sem esse diretório). Não copiar
+#    fw/aic8800* inteiro: aic8800/ (2,9 MB), D80N, D80X2 e DLN são de
+#    outros chips que este adaptador nunca pede (chipid fixa o diretório).
 #  - Módulos reais: aic8800_fdrv.ko e aic_load_fw.ko. Não existe
 #    módulo chamado "aic8800dc".
 #
@@ -146,6 +149,7 @@ tar -xzf /tmp/aic8800d80.tar.gz -C "$SRC_DIR" --strip-components=1 >> "$LOG" 2>&
 rm -f /tmp/aic8800d80.tar.gz
 [ -f "$SRC_DIR/drivers/aic8800/Makefile" ] || die "fonte do driver incompleto: drivers/aic8800/Makefile ausente"
 [ -d "$SRC_DIR/fw/aic8800DC" ] || die "firmware aic8800DC ausente no fonte"
+[ -d "$SRC_DIR/fw/aic8800D80" ] || die "firmware aic8800D80 ausente no fonte"
 log "fonte verificado (sha256 ok, commit $COMMIT)"
 
 # ------------------------------------------------------------------ compilar
@@ -173,14 +177,19 @@ install -p -m 644 "$FDRV_KO" "$MODDESTDIR/aic8800_fdrv.ko"
 install -p -m 644 "$LOADFW_KO" "$MODDESTDIR/aic_load_fw.ko"
 
 # Firmware: remover QUALQUER aic8800* antigo antes (aviso do upstream:
-# firmware errado pode travar o sistema) e instalar SÓ o aic8800DC.
+# firmware errado pode travar o sistema) e instalar aic8800DC + aic8800D80.
 rm -rf /lib/firmware/aic8800 /lib/firmware/aic8800D80 /lib/firmware/aic8800DC \
        /lib/firmware/aic8800D80N /lib/firmware/aic8800D80X2 /lib/firmware/aic8800DLN
 mkdir -p /lib/firmware
 cp -r "$SRC_DIR/fw/aic8800DC" /lib/firmware/aic8800DC
+cp -r "$SRC_DIR/fw/aic8800D80" /lib/firmware/aic8800D80
 FW_COUNT="$(find /lib/firmware/aic8800DC -type f | wc -l)"
-[ "$FW_COUNT" -eq 22 ] || die "firmware aic8800DC incompleto: $FW_COUNT arquivos, esperado 22 (ver config/aic8800/aic8800dc-firmware.txt)"
-log "firmware instalado: /lib/firmware/aic8800DC ($FW_COUNT arquivos)"
+[ "$FW_COUNT" -eq 22 ] || die "firmware aic8800DC incompleto: $FW_COUNT arquivos, esperado 22 (ver config/aic8800/firmware-manifest.txt)"
+FW_D80_COUNT="$(find /lib/firmware/aic8800D80 -type f | wc -l)"
+[ "$FW_D80_COUNT" -eq 18 ] || die "firmware aic8800D80 incompleto: $FW_D80_COUNT arquivos, esperado 18 (ver config/aic8800/firmware-manifest.txt)"
+[ -f /lib/firmware/aic8800D80/fw_patch_table_8800d80_u02.bin ] \
+    || die "fw_patch_table_8800d80_u02.bin ausente — é o arquivo que o adaptador a69c:8d80 pede no boot"
+log "firmware instalado: /lib/firmware/aic8800DC ($FW_COUNT arquivos) + /lib/firmware/aic8800D80 ($FW_D80_COUNT arquivos)"
 
 # udev: eject do modo storage (a69c:5721/5722...) para o modo Wi-Fi.
 # Origem: aic.rules do próprio driver unificado (não inventado aqui).
@@ -194,9 +203,12 @@ fi
 # polvo-wifi-diagnose vem de includes.chroot; o upload pela Contents API
 # nao preserva o bit +x (mesmo caso do polvo-grid/polvo-logout), entao o
 # executavel e garantido aqui, dentro do chroot.
-[ -f /usr/local/sbin/polvo-wifi-diagnose ] \
-    || die "/usr/local/sbin/polvo-wifi-diagnose ausente — esperado em config/includes.chroot/usr/local/sbin/"
-chmod 0755 /usr/local/sbin/polvo-wifi-diagnose
+# /usr/local/sbin nao esta no PATH do usuario comum (reteste
+# 2026-12-14: "command not found"); o diagnose vai em /usr/local/bin.
+[ -f /usr/local/bin/polvo-wifi-diagnose ] \
+    || die "/usr/local/bin/polvo-wifi-diagnose ausente — esperado em config/includes.chroot/usr/local/bin/"
+chmod 0755 /usr/local/bin/polvo-wifi-diagnose
+rm -f /usr/local/sbin/polvo-wifi-diagnose
 
 # ----------------------------------------------------------------- depmod
 depmod -a "$KVER" >> "$LOG" 2>&1 || die "depmod -a $KVER falhou"
@@ -228,6 +240,8 @@ esac
 # O módulo tem que declarar os firmwares que usa e os USB IDs que atende.
 modinfo -F firmware "$MODDESTDIR/aic8800_fdrv.ko" | grep -q "^aic8800DC/" \
     || die "modinfo não lista firmware aic8800DC/ em aic8800_fdrv.ko"
+modinfo -F firmware "$MODDESTDIR/aic8800_fdrv.ko" | grep -q "^aic8800D80/" \
+    || die "modinfo não lista firmware aic8800D80/ em aic8800_fdrv.ko"
 modinfo -F alias "$MODDESTDIR/aic8800_fdrv.ko" | grep -qi "vA69Cp88DC" \
     || die "aic8800_fdrv.ko não declara o USB ID a69c:88dc (modalias ausente — o carregamento automático não funcionaria)"
 modinfo -F alias "$MODDESTDIR/aic8800_fdrv.ko" | grep -qi "v3625p0110" \
@@ -263,15 +277,16 @@ apt-get clean >> "$LOG" 2>&1 || true
 # Confirmar que a limpeza não removeu o que importa:
 [ -f "$MODDESTDIR/aic8800_fdrv.ko" ] || die "aic8800_fdrv.ko sumiu após a limpeza — abortando"
 [ -f "$MODDESTDIR/aic_load_fw.ko" ] || die "aic_load_fw.ko sumiu após a limpeza — abortando"
-[ -d /lib/firmware/aic8800DC ] || die "firmware sumiu após a limpeza — abortando"
+[ -d /lib/firmware/aic8800DC ] || die "firmware aic8800DC sumiu após a limpeza — abortando"
+[ -d /lib/firmware/aic8800D80 ] || die "firmware aic8800D80 sumiu após a limpeza — abortando"
 [ -f /etc/ssl/certs/ca-certificates.crt ] || die "ca-certificates sumiu na limpeza (regressao Fase 26) — abortando"
 [ ! -x /usr/bin/gcc ] || die "gcc ficou na imagem final — abortando"
 [ ! -x /usr/bin/dkms ] || die "dkms ficou na imagem final — abortando"
 [ ! -x /usr/bin/make ] || die "make ficou na imagem final — abortando"
 [ ! -x /usr/bin/ld ] || die "binutils (ld) ficou na imagem final — abortando"
-log "tamanhos: $(du -sh "$MODDESTDIR" /lib/firmware/aic8800DC | tr '\n' ' ')"
+log "tamanhos: $(du -sh "$MODDESTDIR" /lib/firmware/aic8800DC /lib/firmware/aic8800D80 | tr '\n' ' ')"
 depmod -a "$KVER" >> "$LOG" 2>&1 || die "depmod final falhou"
 
 log "OK — aic8800 ($BRANCH @ ${COMMIT}) instalado para o kernel $KVER"
 log "módulos: $MODDESTDIR/aic8800_fdrv.ko, $MODDESTDIR/aic_load_fw.ko"
-log "firmware: /lib/firmware/aic8800DC ($FW_COUNT arquivos); udev: /usr/lib/udev/rules.d/aic.rules"
+log "firmware: /lib/firmware/aic8800DC ($FW_COUNT arquivos) + /lib/firmware/aic8800D80 ($FW_D80_COUNT arquivos); udev: /usr/lib/udev/rules.d/aic.rules"

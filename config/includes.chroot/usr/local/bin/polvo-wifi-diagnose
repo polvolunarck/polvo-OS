@@ -1,0 +1,92 @@
+#!/bin/sh
+# polvo-wifi-diagnose — diagnóstico do Wi-Fi AIC8800DC no Polvo OS.
+# Uso: sudo polvo-wifi-diagnose
+# Só LEITURA: não carrega/remove módulos, não altera nada. Saída em
+# texto simples, pronta para colar num relatório de bug.
+# Códigos de saída: 0 = tudo certo; 1 = algum problema encontrado.
+set -u
+
+FAIL=0
+ok()   { echo "OK    $*"; }
+bad()  { echo "FALHA $*"; FAIL=1; }
+info() { echo "INFO  $*"; }
+
+echo "== Polvo OS — diagnóstico AIC8800DC =="
+info "kernel: $(uname -r)"
+info "data: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+echo "== 1. Adaptador USB =="
+if command -v lsusb >/dev/null 2>&1; then
+    if lsusb | grep -iE "a69c|3625|368b" ; then
+        ok "adaptador AIC encontrado no lsusb"
+    else
+        bad "nenhum dispositivo a69c/3625/368b no lsusb — adaptador plugado?"
+        lsusb | head -20
+    fi
+    info "modo storage (a69c:5721/5722) significa que o eject do udev ainda não atuou; replugue o adaptador"
+else
+    bad "lsusb não encontrado (pacote usbutils)"
+fi
+
+echo "== 2. Módulos =="
+if command -v lsmod >/dev/null 2>&1; then
+    lsmod | grep -E "aic8800_fdrv|aic_load_fw" || bad "aic8800_fdrv / aic_load_fw não carregados (lsmod)"
+    lsmod | grep -E "aic8800_fdrv" >/dev/null && ok "aic8800_fdrv carregado"
+    lsmod | grep -E "aic_load_fw" >/dev/null && ok "aic_load_fw carregado"
+else
+    bad "lsmod não encontrado"
+fi
+for m in aic8800_fdrv aic_load_fw; do
+    if [ -f "/sys/module/$m/initstate" ]; then
+        info "$m: $(cat "/sys/module/$m/initstate" 2>/dev/null)"
+    fi
+done
+
+echo "== 3. Firmware =="
+if [ -d /lib/firmware/aic8800DC ]; then
+    N="$(find /lib/firmware/aic8800DC -type f | wc -l)"
+    info "/lib/firmware/aic8800DC: $N arquivos"
+    [ "$N" -eq 22 ] && ok "firmware completo (22 arquivos)" || bad "firmware incompleto: $N arquivos, esperado 22"
+else
+    bad "/lib/firmware/aic8800DC ausente"
+fi
+
+echo "== 4. Interface Wi-Fi =="
+if command -v iw >/dev/null 2>&1; then
+    iw dev 2>/dev/null || true
+    iw dev 2>/dev/null | grep -q "Interface" && ok "interface Wi-Fi existe" \
+        || bad "nenhuma interface Wi-Fi (iw dev — o driver pode não ter criado a interface)"
+elif command -v ip >/dev/null 2>&1; then
+    ip -brief link | grep -iE "wl|wlan" || bad "nenhuma interface wl*/wlan* no ip link"
+else
+    bad "nem iw nem ip disponíveis"
+fi
+
+echo "== 5. NetworkManager =="
+if command -v nmcli >/dev/null 2>&1; then
+    nmcli -t -f DEVICE,TYPE,STATE device status 2>/dev/null || bad "nmcli device status falhou"
+    nmcli -t -f DEVICE,TYPE,STATE device status 2>/dev/null | grep -q ":wifi:" \
+        && ok "NetworkManager vê uma interface wifi" \
+        || bad "NetworkManager não vê interface wifi"
+    info "tente: nmcli device wifi list"
+else
+    bad "nmcli não encontrado (network-manager instalado?)"
+fi
+
+echo "== 6. Mensagens do kernel (aic / firmware) =="
+if command -v dmesg >/dev/null 2>&1; then
+    dmesg 2>/dev/null | grep -iE "aic8800|aic_load|chip_mcu_id|chip_id|firmware.*aic|0x170400" | tail -30 \
+        || info "nenhuma linha aic* no dmesg"
+    info "dica: chip_mcu_id=1 + erro 0x170400 => refaça a ISO com AIC8800_BRANCH=legacy-mcu1"
+else
+    bad "dmesg não disponível"
+fi
+
+echo "== 7. Regras udev / modprobe =="
+[ -f /usr/lib/udev/rules.d/aic.rules ] || [ -f /lib/udev/rules.d/aic.rules ] \
+    && ok "aic.rules presente" || bad "aic.rules ausente"
+[ -f /etc/modprobe.d/aic8800.conf ] \
+    && ok "/etc/modprobe.d/aic8800.conf presente" || bad "/etc/modprobe.d/aic8800.conf ausente"
+
+echo "== resultado: $([ "$FAIL" -eq 0 ] && echo OK || echo COM FALHAS — ver linhas FALHA acima) =="
+exit "$FAIL"

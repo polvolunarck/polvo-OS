@@ -195,7 +195,7 @@ jobs:
           echo '' >> release-body.md
           echo '- ISO Live híbrida (UEFI/BIOS) + SHA256SUMS' >> release-body.md
           echo '- Base: Debian 13 (Trixie), Niri' >> release-body.md
-          echo '- Wi-Fi AIC8800DC NÃO incluído nesta build (suspenso desde a 0.1)' >> release-body.md
+          echo '- Wi-Fi AIC8800DC incluído (driver compilado para o kernel da imagem, firmware na ISO)' >> release-body.md
           echo '' >> release-body.md
           echo '## O que mudou' >> release-body.md
           git config --global --add safe.directory "$GITHUB_WORKSPACE" || true

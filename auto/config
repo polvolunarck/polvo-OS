@@ -21,7 +21,7 @@ lb config noauto \
     --apt-recommends false \
     --firmware-chroot false \
     --firmware-binary true \
-    --bootappend-live "boot=live components persistence username=polvolunarck user-fullname=polvolunarck noautologin keyboard-layouts=br keyboard-variants=abnt2" \
+    --bootappend-live "boot=live components username=polvolunarck user-fullname=polvolunarck noautologin keyboard-layouts=br keyboard-variants=abnt2" \
     --bootappend-live-failsafe "boot=live components username=polvolunarck user-fullname=polvolunarck noautologin keyboard-layouts=br keyboard-variants=abnt2 memtest noapic noapm nodma nomce nosmp nosplash vga=788" \
     --iso-application "Polvo OS" \
     --iso-publisher "Polvo OS Project" \
@@ -48,3 +48,7 @@ lb config noauto \
 # "Unable to locate package" (build da correção, run 47801897813).
 # Quando o pin mudar (d-i regenerado), mudar aqui E na lista de
 # pacotes juntos (lá o nome é completo, com "-amd64").
+# Fase 27: a entrada padrao NAO usa persistence. Overlay antigo de
+# outra ISO nao pode sequestrar o boot novo; a entrada com
+# persistencia continua no menu, em
+# config/bootloaders/grub-pc/grub.cfg, e acrescenta "persistence".

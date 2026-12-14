@@ -202,7 +202,7 @@ libmtp-runtime
 # pedido do usuário "o gnome optimizado"): o GNOME real entra na ISO
 # como opção no seletor de sessão do LightDM — a sessão PADRÃO
 # continua o Polvo Desktop (user-session=polvo; sem autologin
-desde a Fase 26, greeter no boot). Rota escolhida no levantamento
+# desde a Fase 26, greeter no boot). Rota escolhida no levantamento
 # (levantamento-gnome-20261209.md): conjunto mínimo curado (b+),
 # NÃO o metapacote gnome-core — o gnome-core puxa gdm3 como Depends
 # forçado (risco de o debconf trocar o gerenciador de login e quebrar

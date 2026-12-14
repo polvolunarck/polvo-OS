@@ -1,0 +1,42 @@
+# Polvo OS — defaults do GNOME (Fase 28).
+# Destino no repo: config/includes.chroot/usr/share/glib-2.0/schemas/
+# O prefixo 99_ faz este arquivo vencer os overrides do Debian (10_*).
+# São DEFAULTS: o usuário pode mudar depois (dconf do usuário vence).
+# O hook 0110-polvo-fase28-gnome.hook.chroot roda glib-compile-schemas
+# depois da cópia dos includes; sem isso o override não entra no
+# gschemas.compiled e não tem efeito.
+# Validado localmente contra os schemas extraídos da ISO da Fase 27
+# (glib-compile-schemas --strict + gsettings get nas 6 chaves).
+
+[org.gnome.desktop.wm.preferences]
+# Padrão upstream é 'appmenu:close' (só fechar). O usuário pediu
+# minimizar/maximizar visíveis. Mantém o appmenu à esquerda (convenção
+# GNOME/Ubuntu, menu do app na headerbar) e põe os três botões à direita.
+# Alternativa sem appmenu: ':minimize,maximize,close'.
+button-layout='appmenu:minimize,maximize,close'
+
+[org.gnome.desktop.interface]
+# Ironlake = OpenGL 2.1, GNOME Shell em llvmpipe (CPU compõe cada
+# quadro). Animação = vários quadros compostos por transição
+# (overview, troca de janela/workspace, abrir/fechar). Desligar é a
+# maior alavanca de responsividade disponível por configuração.
+enable-animations=false
+# Canto quente abre o overview (a transição mais pesada) ao encostar
+# o mouse no canto — desligado para não disparar sem querer.
+enable-hot-corners=false
+
+[org.gnome.software]
+# A loja não baixa atualizações sozinha em segundo plano (rede/CPU/IO
+# no live USB). Abrir a loja manualmente continua baixando o catálogo.
+download-updates=false
+
+[org.gnome.mutter]
+# Padrão 5000 ms: sob llvmpipe um app ocupado passa de 5 s fácil e o
+# Mutter escurece a janela + oferece "forçar sair" — parece travamento
+# e convida a matar o app. 20 s reduz o falso positivo.
+check-alive-timeout=20000
+
+[org.gnome.shell]
+# O override do Debian lista Evolution/TextEditor/Calculator/yelp,
+# que NÃO estão na imagem (favoritos mortos na dock). Só apps reais.
+favorite-apps=['firefox-esr.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Terminal.desktop', 'org.gnome.Software.desktop']

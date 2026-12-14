@@ -1,0 +1,13 @@
+# Polvo OS (Fase 28): substitui o autostart do pacote gnome-software.
+# Sem isto, toda sessão GNOME sobe o gnome-software --gapplication-service
+# em segundo plano (refresh de metadados Flatpak, checagem de updates)
+# competindo por CPU/IO/rede num hardware que já compõe a tela na CPU.
+# A loja continua abrindo normalmente pelo ícone/menu (ativação D-Bus);
+# o custo é o catálogo só atualizar quando ela é aberta — que já é o
+# comportamento descrito na Fase 26 para a primeira abertura.
+[Desktop Entry]
+Type=Application
+Name=GNOME Software
+Exec=/usr/bin/gnome-software --gapplication-service
+OnlyShowIn=GNOME;Unity;
+Hidden=true

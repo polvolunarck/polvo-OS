@@ -259,9 +259,13 @@ debian-installer-launcher
 # --- Rede convencional (Debian) ---
 # Wi-Fi e rede com drivers já incluídos no kernel do Debian
 # (Intel, Realtek e outros), gerenciados pelo NetworkManager.
-# O adaptador USB AIC8800DC NÃO é suportado na 0.1: o driver
-# out-of-tree foi suspenso e arquivado em archive/aic8800dc/
-# (ver README.md). Nada nesta lista depende dele.
+# Fase 28: o adaptador USB AIC8800DC passa a ser suportado — o
+# driver out-of-tree (shenmintao/aic8800d80, commit pinado) é
+# compilado no hook config/hooks/live/0200-install-aic8800.hook.chroot
+# contra os headers exatos do kernel abaixo e a toolchain é purgada
+# no mesmo hook (sem gcc/dkms/headers na imagem final; ver
+# docs/wifi-aic8800dc.md). Nada nesta lista depende dele: o hook
+# instala e remove as dependências de compilação sozinho.
 # Kernel travado em 6.12.117: o debian-installer da imagem (d-i)
 # usa o kernel 6.12.117, e o instalador só roda se o kernel do
 # sistema live for o mesmo ("Kernel version mismatch" com o
@@ -281,3 +285,11 @@ iw
 rfkill
 wpasupplicant
 wireless-regdb
+
+# git já instalado (Fase 28, pedido do usuário): não estava na
+# imagem (provado no filesystem.packages da ISO da Fase 27).
+# openssh-client é só Recommends do git e não entra sozinho com
+# --apt-recommends false; sem ele clone/push por SSH falha
+# (HTTPS já funciona: ca-certificates está na lista desde a Fase 26).
+git
+openssh-client

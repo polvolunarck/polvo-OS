@@ -1,0 +1,6 @@
+# Polvo Desktop — configuração inicial do usuário live (Fase 33).
+# O favorito "polvo-wifi" põe o ícone Wi-Fi no dock da sessão Polvo:
+# o polvo-shell não tem host de bandeja (StatusNotifier), então o
+# nm-applet não tem onde aparecer nessa sessão. Clicar no ícone abre
+# o seletor gráfico de redes, sem terminal.
+favorites = ["polvo-wifi"]

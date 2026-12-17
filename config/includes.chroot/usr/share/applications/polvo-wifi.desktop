@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Wi-Fi
+Comment=Escolher uma rede Wi-Fi e conectar
+Exec=gnome-control-center wifi
+Icon=nm-device-wireless
+Terminal=false
+Categories=Settings;Network;
+Keywords=Wi-Fi;wifi;rede;internet;conexão;
+StartupNotify=true

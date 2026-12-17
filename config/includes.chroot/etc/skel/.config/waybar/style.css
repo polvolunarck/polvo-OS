@@ -58,7 +58,7 @@ calendar:selected {
     padding: 0 8px;
 }
 
-#network, #pulseaudio, #battery, #tray {
+#custom-wifi, #pulseaudio, #battery, #tray {
     padding: 0 8px;
     color: #c9d8e0;
 }
@@ -71,6 +71,7 @@ calendar:selected {
     color: #fbbf24;
 }
 
-#network.disconnected {
-    color: #f87171;
+#custom-wifi {
+    color: #2dd4bf;
+    font-weight: bold;
 }

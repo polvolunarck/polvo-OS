@@ -1,0 +1,78 @@
+#!/bin/sh
+# Polvo OS — Fase 33: Wi-Fi conectável pela tela, sem terminal.
+#
+# Diagnóstico (hardware + VM, Fase 33): driver/firmware/NM OK e a
+# interface Wi-Fi existe; faltava caminho gráfico confiável.
+# - GNOME: indicador nativo do Shell (provado visível na VM com a
+#   Ethernet virtual); nada a forçar aqui, sem extensão duplicada.
+# - Niri/Waybar: o ícone do nm-applet depende do registro na bandeja
+#   (StatusNotifierWatcher), que não foi provado no hardware; e o
+#   clique no módulo network abria o editor de perfis, não o seletor
+#   de redes. Correção: módulo custom/wifi sempre visível na barra,
+#   clique abre "gnome-control-center wifi".
+# - Polvo Desktop: o polvo-shell não tem host de bandeja, então o
+#   nm-applet não tem onde aparecer. Correção: ícone Wi-Fi favorito
+#   no dock (polvo-wifi.desktop) abrindo o mesmo seletor gráfico.
+# - Duplicidade: nm-applet subia por spawn da sessão E pelo autostart
+#   XDG. Fica só o autostart nas sessões não-GNOME.
+set -e
+
+# 1) Script de estado da Waybar: includes não preservam +x no envio,
+#    então o executável é garantido aqui.
+chmod 0755 /usr/local/bin/polvo-wifi-status
+test -x /usr/local/bin/polvo-wifi-status
+test -x /usr/bin/nm-applet
+test -x /usr/bin/gnome-control-center
+test -f /usr/share/applications/polvo-wifi.desktop
+grep -qx 'Exec=gnome-control-center wifi' \
+    /usr/share/applications/polvo-wifi.desktop
+
+# 2) Waybar/Niri: módulo Wi-Fi sempre visível e clicável no skel e
+#    na home já criada pelo hook 0100 (useradd copia o skel; conferir
+#    os dois para home persistente de build não ficar sem a correção).
+for _cfg in /etc/skel/.config/waybar/config \
+            /home/polvolunarck/.config/waybar/config; do
+    test -f "$_cfg"
+    grep -q '"custom/wifi"' "$_cfg"
+    grep -q 'gnome-control-center wifi' "$_cfg"
+    grep -q '/usr/local/bin/polvo-wifi-status' "$_cfg"
+done
+for _kdl in /etc/skel/.config/niri/config.kdl \
+            /home/polvolunarck/.config/niri/config.kdl; do
+    test -f "$_kdl"
+    ! grep -q 'spawn-at-startup "nm-applet"' "$_kdl"
+done
+
+# 3) Sessão Polvo: o config vem dentro do .deb do polvo-desktop e
+#    também lançava o nm-applet invisível (sem host de bandeja no
+#    polvo-shell) duplicando o autostart. Remove só essa linha do
+#    arquivo instalado na imagem; o resto da sessão fica igual.
+_polvo_kdl=/usr/share/polvo-desktop/niri-polvo.kdl
+test -f "$_polvo_kdl"
+sed -i '/^spawn-at-startup "nm-applet"$/d' "$_polvo_kdl"
+! grep -q 'spawn-at-startup "nm-applet"' "$_polvo_kdl"
+
+# 4) Dock do Polvo: favorito Wi-Fi no skel e na home do usuário live.
+#    Só cria se faltar, para não sobrescrever config existente.
+for _dir in /etc/skel/.config/polvo /home/polvolunarck/.config/polvo; do
+    mkdir -p "$_dir"
+    if [ ! -f "$_dir/config.toml" ]; then
+        cp /etc/skel/.config/polvo/config.toml "$_dir/config.toml"
+    fi
+    grep -q 'polvo-wifi' "$_dir/config.toml"
+done
+chown -R polvolunarck:polvolunarck /home/polvolunarck/.config/polvo
+
+# 5) Sem regressão das otimizações: máscaras continuam, GNOME segue
+#    padrão e as sessões alternativas continuam no seletor.
+for _unit in waybar.service mako.service localsearch-3.service; do
+    test -L "/etc/systemd/user/$_unit"
+    test "$(readlink "/etc/systemd/user/$_unit")" = "/dev/null"
+done
+grep -qx 'user-session=gnome' \
+    /etc/lightdm/lightdm.conf.d/10-polvo-desktop.conf
+for _s in gnome polvo niri polvo-compositor; do
+    test -f "/usr/share/wayland-sessions/${_s}.desktop"
+done
+
+echo "polvo-fase33: Wi-Fi grafico ok (Waybar custom/wifi, dock Polvo, GNOME nativo, sem duplicar nm-applet)"

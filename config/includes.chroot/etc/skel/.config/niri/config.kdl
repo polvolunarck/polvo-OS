@@ -65,11 +65,11 @@ layout {
 spawn-at-startup "sh" "-c" "pkill -x waybar; sleep 0.2; waybar & waybar -c $HOME/.config/waybar/config-dock -s $HOME/.config/waybar/style-dock.css &"
 spawn-at-startup "swaybg" "-i" "/usr/share/backgrounds/polvo-os-wallpaper.jpg" "-m" "fill"
 spawn-at-startup "mako"
-// nm-applet (menu de Wi-Fi): vem do network-manager-gnome, já
-// instalado. Aparece na bandeja da Waybar (módulo tray) e abre o
-// menu de redes Wi-Fi ao clicar. Sem ele a barra só mostra o
-// status ("Sem rede") e não há como conectar numa rede.
-spawn-at-startup "nm-applet"
+// nm-applet: NÃO lançar aqui. O autostart XDG do pacote já sobe uma
+// instância nesta sessão; spawn + autostart duplicava o processo.
+// O caminho garantido de conectar é o módulo custom/wifi da Waybar
+// (texto "Wi-Fi" sempre visível, clique abre o seletor de redes),
+// sem depender do registro do ícone na bandeja.
 spawn-at-startup "gnome-keyring-daemon" "--start" "--components=secrets"
 
 prefer-no-csd

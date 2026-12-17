@@ -1,0 +1,25 @@
+#!/bin/sh
+# Polvo OS — texto do módulo Wi-Fi da Waybar (Fase 33).
+# Sempre imprime algo e sai 0: o módulo custom/wifi tem que ficar
+# visível e clicável mesmo sem adaptador, sem rede ou com o
+# NetworkManager fora do ar. O clique abre o seletor gráfico de
+# redes (gnome-control-center wifi); este script só lê estado.
+# Sem terminal para o usuário: nmcli aqui é leitura interna.
+
+if ! command -v nmcli >/dev/null 2>&1; then
+    echo "Wi-Fi"
+    exit 0
+fi
+
+# Conexão Wi-Fi ativa: mostra o SSID (nome da conexão ativa).
+_ssid=$(nmcli -t -f TYPE,NAME connection show --active 2>/dev/null \
+    | awk -F: '$1 == "802-11-wireless" {sub(/^[^:]*:/, ""); print; exit}')
+if [ -n "$_ssid" ]; then
+    echo "Wi-Fi $_ssid"
+    exit 0
+fi
+
+# Ethernet ativa sem Wi-Fi: ainda mostra Wi-Fi clicável, porque o
+# adaptador pode ser plugado depois do login.
+echo "Wi-Fi"
+exit 0

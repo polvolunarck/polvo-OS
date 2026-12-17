@@ -1,0 +1,55 @@
+#!/bin/sh
+# Polvo OS — Fase 31 (GNOME padrão + fim do loop de login).
+# Hook de build (chroot), depois do 0100 (usuário live), do 0110
+# (GNOME Fase 28) e do 0120 (horário). Os includes já foram
+# copiados quando os hooks rodam.
+#
+# Diagnóstico (auditoria + reprodução em VM da Fase 31): a sessão
+# GNOME da Fase 30 está íntegra e abre na VM caindo para
+# kms_swrast/llvmpipe; no Ironlake real (crocus GL 2.1) o
+# Shell/Mutter morre na subida e, como
+# org.gnome.Shell@wayland.service tem Restart=no +
+# OnFailure=gnome-session-shutdown.target, a sessão cai para o
+# greeter (loop de login). Máscaras gsd da Fase 28 foram
+# exoneradas na VM e ficam como estão.
+set -e
+
+# 1) Grupos render/input para o usuário live. O 0100 cria o
+#    usuário sem eles; numa sessão logind ativa o ACL cobre
+#    DRM/input, mas render/input é o caminho direto e sem risco
+#    para o Mutter acessar /dev/dri/renderD* e os dispositivos de
+#    entrada. Mantém todos os grupos atuais (usermod -a).
+for _g in render input; do
+    if getent group "$_g" >/dev/null 2>&1; then
+        usermod --append --groups "$_g" polvolunarck
+    fi
+done
+# Prova no build: os dois grupos têm que estar no usuário.
+id -nG polvolunarck | tr ' ' '\n' | grep -qx render
+id -nG polvolunarck | tr ' ' '\n' | grep -qx input
+
+# 2) GNOME como sessão padrão no AccountsService (o 0100 gravava
+#    Session=polvo). Polvo Desktop, Niri e o compositor próprio
+#    continuam no seletor do greeter; nada é removido.
+mkdir -p /var/lib/AccountsService/users
+cat > /var/lib/AccountsService/users/polvolunarck <<'EOF'
+[User]
+Session=gnome
+XSession=gnome
+SystemAccount=false
+EOF
+
+# 3) Conferências da fase — falha alto no build em vez de
+#    publicar ISO sem a correção:
+#    - drop-in do Shell forçando software rendering (só no Shell);
+#    - LightDM com GNOME como sessão padrão;
+#    - sessões alternativas ainda presentes no seletor.
+grep -qx 'Environment=LIBGL_ALWAYS_SOFTWARE=1' \
+    /etc/systemd/user/org.gnome.Shell@wayland.service.d/10-polvo-software.conf
+grep -qx 'user-session=gnome' \
+    /etc/lightdm/lightdm.conf.d/10-polvo-desktop.conf
+for _s in gnome polvo niri polvo-compositor; do
+    test -f "/usr/share/wayland-sessions/${_s}.desktop"
+done
+
+echo "polvo-fase31: GNOME padrao, Shell em software rendering, grupos render/input ok"

@@ -1,5 +1,6 @@
 #!/bin/sh
-# Polvo OS — Fase 31 (GNOME padrão + fim do loop de login).
+# Polvo OS — Fase 31/32 (GNOME padrão + fim do loop de login).
+# Fase 32 corrigiu o mecanismo de software rendering (ver abaixo).
 # Hook de build (chroot), depois do 0100 (usuário live), do 0110
 # (GNOME Fase 28) e do 0120 (horário). Os includes já foram
 # copiados quando os hooks rodam.
@@ -41,10 +42,14 @@ EOF
 
 # 3) Conferências da fase — falha alto no build em vez de
 #    publicar ISO sem a correção:
-#    - drop-in do Shell forçando software rendering (só no Shell);
+#    - drop-in do Shell forçando llvmpipe via loader do Mesa
+#      (Fase 32; LIBGL_ALWAYS_SOFTWARE da Fase 31 segfaultava o
+#      Shell no Mutter Wayland/GBM — proibido voltar);
 #    - LightDM com GNOME como sessão padrão;
 #    - sessões alternativas ainda presentes no seletor.
-grep -qx 'Environment=LIBGL_ALWAYS_SOFTWARE=1' \
+grep -qx 'Environment=MESA_LOADER_DRIVER_OVERRIDE=llvmpipe' \
+    /etc/systemd/user/org.gnome.Shell@wayland.service.d/10-polvo-software.conf
+! grep -q '^Environment=LIBGL_ALWAYS_SOFTWARE' \
     /etc/systemd/user/org.gnome.Shell@wayland.service.d/10-polvo-software.conf
 grep -qx 'user-session=gnome' \
     /etc/lightdm/lightdm.conf.d/10-polvo-desktop.conf
@@ -52,4 +57,4 @@ for _s in gnome polvo niri polvo-compositor; do
     test -f "/usr/share/wayland-sessions/${_s}.desktop"
 done
 
-echo "polvo-fase31: GNOME padrao, Shell em software rendering, grupos render/input ok"
+echo "polvo-fase32: GNOME padrao, Shell em llvmpipe (MESA_LOADER_DRIVER_OVERRIDE), grupos render/input ok"

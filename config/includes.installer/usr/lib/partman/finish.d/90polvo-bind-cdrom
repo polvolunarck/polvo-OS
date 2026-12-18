@@ -1,0 +1,13 @@
+#!/bin/sh
+# Polvo OS Fase 36: monta a midia de instalacao dentro do alvo
+# (/target/media/cdrom) logo apos o particionamento, para o
+# apt-setup e o grub-installer acharem os pacotes do pool da ISO
+# sem rede e sem pedir para "inserir o disco" (defeito provado
+# na instalacao da Fase 34, Fase 35).
+set -e
+if [ -d /cdrom ] && [ -d /target ]; then
+    mkdir -p /target/media/cdrom
+    mountpoint -q /target/media/cdrom 2>/dev/null || \
+        mount --bind /cdrom /target/media/cdrom || true
+fi
+exit 0

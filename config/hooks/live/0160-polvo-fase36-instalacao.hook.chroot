@@ -6,8 +6,8 @@ test -x /usr/bin/dbus-launch
 # GRUB ja na imagem: passo do GRUB nao pede disco nem rede
 test -x /usr/sbin/grub-install
 test -x /usr/sbin/efibootmgr
-dpkg -s grub-efi-amd64 >/dev/null
-dpkg -s grub-pc >/dev/null
+dpkg -s grub-efi-amd64-bin >/dev/null
+dpkg -s grub-pc-bin >/dev/null
 # Atalho do instalador em pt_BR
 grep -q "Instalar o Polvo OS" /usr/share/applications/debian-installer-launcher.desktop
 # ca-certificates continua (loja, Fase 26)

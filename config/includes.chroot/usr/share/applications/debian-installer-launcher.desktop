@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=Install Polvo OS
+Name[pt_BR]=Instalar o Polvo OS
+Comment=Install this system permanently to your hard disk
+Comment[pt_BR]=Instalar este sistema no disco rígido
+Exec=su-to-root -X -c /usr/sbin/debian-installer-launcher
+Icon=debian-installer-launcher
+Type=Application
+Categories=Application;System;
+StartupNotify=true
+Terminal=true

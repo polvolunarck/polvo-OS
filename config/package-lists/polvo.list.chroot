@@ -255,6 +255,16 @@ firmware-realtek
 
 # Utilitários de instalação
 debian-installer-launcher
+# Fase 36 (instalacao corrigida, prova da Fase 35):
+# dbus-x11 traz o dbus-launch: sem ele o instalador nao abria pelo
+# icone ("Failed to execute child process dbus-launch").
+# grub-efi-amd64/grub-pc/efibootmgr ja instalados na imagem: o
+# passo do GRUB do instalador nao precisa baixar pacote nem pedir
+# para "inserir o disco" em /media/cdrom quando nao ha rede.
+dbus-x11
+grub-efi-amd64
+grub-pc
+efibootmgr
 
 # --- Rede convencional (Debian) ---
 # Wi-Fi e rede com drivers já incluídos no kernel do Debian

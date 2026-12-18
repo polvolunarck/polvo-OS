@@ -1,0 +1,9 @@
+# Polvo OS — teclado brasileiro ABNT2 (Fase 34).
+# Vale para console/TTY (console-setup), greeter X do LightDM e
+# como base do sistema instalado. No live, o live-config também
+# recebe keyboard-layouts=br keyboard-variants=abnt2 no bootappend.
+XKBMODEL="pc105"
+XKBLAYOUT="br"
+XKBVARIANT="abnt2"
+XKBOPTIONS=""
+BACKSPACE="guess"

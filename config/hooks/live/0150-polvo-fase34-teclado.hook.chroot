@@ -1,0 +1,34 @@
+#!/bin/sh
+# Polvo OS — Fase 34: teclado brasileiro ABNT2 em tudo.
+# Falha o build se qualquer sessão ficar sem ABNT2.
+set -e
+
+# 1) GNOME: recompila schemas com o override atualizado e confere
+#    a fonte de entrada padrão.
+glib-compile-schemas /usr/share/glib-2.0/schemas
+test "$(gsettings get org.gnome.desktop.input-sources sources)" \
+    = "[('xkb', 'br+abnt2')]"
+
+# 2) Console/greeter/sistema: /etc/default/keyboard brasileiro.
+grep -qx 'XKBLAYOUT="br"' /etc/default/keyboard
+grep -qx 'XKBVARIANT="abnt2"' /etc/default/keyboard
+
+# 3) Compositor próprio: usa XkbConfig::default() do Smithay, que
+#    lê XKB_DEFAULT_LAYOUT/VARIANT do ambiente. Exporta no lançador
+#    da sessão (arquivo do .deb, patch idempotente).
+LAUNCHER=/usr/bin/polvo-compositor-session
+if [ -f "$LAUNCHER" ] && ! grep -q XKB_DEFAULT_LAYOUT "$LAUNCHER"; then
+    sed -i 's|^exec "$BIN" --local-session|XKB_DEFAULT_LAYOUT=br XKB_DEFAULT_VARIANT=abnt2 exec "$BIN" --local-session|' "$LAUNCHER"
+fi
+grep -q 'XKB_DEFAULT_LAYOUT=br XKB_DEFAULT_VARIANT=abnt2' "$LAUNCHER"
+
+# 4) Niri (skel) e Polvo Desktop (KDL do .deb) já são br/abnt2;
+#    confere para não regredir.
+grep -q 'layout "br"' /etc/skel/.config/niri/config.kdl
+grep -q 'variant "abnt2"' /etc/skel/.config/niri/config.kdl
+KDL=$(find /usr/share -name 'niri-polvo.kdl' 2>/dev/null | head -1)
+test -n "$KDL"
+grep -q 'layout "br"' "$KDL"
+grep -q 'variant "abnt2"' "$KDL"
+
+echo "fase34: teclado ABNT2 conferido (GNOME, console, compositor, Niri, Polvo)"

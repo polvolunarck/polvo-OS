@@ -40,3 +40,10 @@ check-alive-timeout=20000
 # O override do Debian lista Evolution/TextEditor/Calculator/yelp,
 # que NÃO estão na imagem (favoritos mortos na dock). Só apps reais.
 favorite-apps=['firefox-esr.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Terminal.desktop', 'org.gnome.Software.desktop']
+
+[org.gnome.desktop.input-sources]
+# Fase 34: teclado brasileiro ABNT2 por padrão no GNOME (ç, acentos,
+# | na tecla ao lado do Shift direito). Sem isto o GNOME cai no
+# padrão upstream 'us', mesmo com o bootappend keyboard-layouts=br
+# (que só cobre greeter/console via live-config).
+sources=[('xkb', 'br+abnt2')]

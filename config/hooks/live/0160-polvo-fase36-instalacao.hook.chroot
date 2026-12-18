@@ -5,7 +5,7 @@ set -e
 test -x /usr/bin/dbus-launch
 # GRUB ja na imagem: passo do GRUB nao pede disco nem rede
 test -x /usr/sbin/grub-install
-test -x /usr/sbin/efibootmgr
+test -x /usr/bin/efibootmgr
 dpkg -s grub-efi-amd64-bin >/dev/null
 dpkg -s grub-pc-bin >/dev/null
 # Atalho do instalador em pt_BR

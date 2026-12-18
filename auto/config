@@ -16,7 +16,7 @@ lb config noauto \
     --distribution trixie \
     --binary-images iso-hybrid \
     --debian-installer live \
-    --debian-installer-gui true \
+    --debian-installer-gui false \
     --archive-areas "main contrib non-free non-free-firmware" \
     --apt-recommends false \
     --firmware-chroot false \
@@ -48,10 +48,12 @@ lb config noauto \
 # "Unable to locate package" (build da correção, run 47801897813).
 # Quando o pin mudar (d-i regenerado), mudar aqui E na lista de
 # pacotes juntos (lá o nome é completo, com "-amd64").
-# Fase 36: --debian-installer-gui true (instalador grafico). Na
-# prova da Fase 35 o instalador em texto, em ingles e com textos
-# cortados nao servia para o usuario; o preseed em
-# config/includes.installer/preseed.cfg entra em pt_BR/ABNT2.
+# Fase 36: --debian-installer-gui false (instalador em texto).
+# O grafico travou depois do particionamento na prova em VM
+# (frontend GTK reinicia, Xorg novo falha "Server is already
+# active for display 0"); o de texto atravessou a instalacao
+# inteira na Fase 35 e agora entra em pt_BR/ABNT2 pelo preseed
+# em config/includes.installer/preseed.cfg.
 # Fase 27: a entrada padrao NAO usa persistence. Overlay antigo de
 # outra ISO nao pode sequestrar o boot novo; a entrada com
 # persistencia continua no menu, em

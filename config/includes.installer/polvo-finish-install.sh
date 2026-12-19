@@ -41,7 +41,11 @@ PASS_PLAIN="$(get passwd/user-password "${POLVO_PASS_PLAIN:-}")"
 if [ -z "$PASS_PLAIN" ] && [ -f /tmp/.polvo-user-pass ]; then
     PASS_PLAIN="$(cat /tmp/.polvo-user-pass)"
 fi
-rm -f /tmp/.polvo-user-pass
+# NAO apagar a captura: o finish pode rodar 2x (menu do instalador
+# reexecutando o preseed) e a copia do squashfs pode sobrescrever o
+# shadow entre as execucoes; sem a captura a 2a recria o usuario
+# bloqueado (provado na prova com rede 3 da Fase 36). O arquivo
+# vive so na RAM do instalador e morre com ele.
 HOSTNAME_NEW="$(get netcfg/get_hostname "${POLVO_HOSTNAME:-polvo-os}")"
 [ -n "$HOSTNAME_NEW" ] || HOSTNAME_NEW="polvo-os"
 

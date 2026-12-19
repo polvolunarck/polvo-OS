@@ -18,7 +18,15 @@
 #     nenhum caminho de atualização.
 # Este script reaplica as escolhas no alvo, no fim, quando nada mais
 # vai sobrescrevê-las. Não apaga dados do usuário e é idempotente.
-set -e
+#
+# SEM set -e, de proposito: este script roda como preseed/late_command
+# dentro do finish-install.d/07preseed. Se ele sair com codigo != 0, o
+# 07preseed pede "left unconfigured" e o instalador ABORTA o resto do
+# finish-install (07rootskel, 10update-initramfs, 20final-message...),
+# caindo no Menu principal em loop, sem a tela "Instalacao completada"
+# (provado na prova com rede da Fase 36, ISO bfe5f2ad). Por isso cada
+# passo registra o proprio erro no log do alvo e o script SEMPRE sai
+# com 0 no fim: falha aqui vira log claro, nao instalacao travada.
 TARGET="${TARGET:-/target}"
 
 # Valores das telas do instalador (debconf do d-i). Em teste fora do
@@ -50,22 +58,101 @@ HOSTNAME_NEW="$(get netcfg/get_hostname "${POLVO_HOSTNAME:-polvo-os}")"
 [ -n "$HOSTNAME_NEW" ] || HOSTNAME_NEW="polvo-os"
 
 # 1. Usuário da pessoa no sistema instalado (se ainda não existir)
-if [ -n "$USERNAME" ] && ! grep -q "^${USERNAME}:" "$TARGET/etc/passwd"; then
+USER_ERROR=""
+if [ -n "$USERNAME" ] && ! grep -q "^${USERNAME}:" "$TARGET/etc/passwd" 2>/dev/null; then
     in-target useradd -m -s /bin/bash -c "$FULLNAME" \
-        -G sudo,cdrom,audio,video,plugdev,netdev,scanner "$USERNAME"
+        -G sudo,cdrom,audio,video,plugdev,netdev,scanner "$USERNAME" \
+        || USER_ERROR="useradd falhou"
 fi
 # Senha sempre aplicada (tambem repara conta ja existente bloqueada).
 # Texto puro so transita pelo pipe do chpasswd dentro do instalador;
 # nunca vai para log nem para o disco em claro.
-PASS_APPLIED=""
-if [ -n "$USERNAME" ] && grep -q "^${USERNAME}:" "$TARGET/etc/passwd"; then
-    if [ -n "$PASS_CRYPTED" ]; then
-        in-target usermod -p "$PASS_CRYPTED" "$USERNAME" && PASS_APPLIED="hash"
-    elif [ -n "$PASS_PLAIN" ]; then
-        printf '%s:%s\n' "$USERNAME" "$PASS_PLAIN" | in-target chpasswd && PASS_APPLIED="chpasswd"
+#
+# NUNCA via in-target: o in-target exporta DEBCONF_READFD=0, ou seja o
+# stdin dele E o canal debconf. O pipe "user:senha | in-target
+# chpasswd" era consumido pelo debconf (syslog da prova com rede da
+# Fase 36: "debconf-get: return: line 88: Illegal number:
+# teste36:<senha>"), o chpasswd do alvo nao recebia nada, a conta
+# ficava shadow "!" e o pipeline ainda retornava 0, entao o log dizia
+# "aplicada" com o login impossivel. A rota direta e
+# "printf ... | chroot /target chpasswd": o chroot (busybox, presente
+# no initrd do d-i) nao tem canal debconf, o stdin do pipe chega
+# intacto ao chpasswd do alvo, e a senha em claro nunca toca o disco
+# (arquivo temporario no alvo gravaria texto puro no disco da pessoa).
+# O hash preseedado vai pelo mesmo caminho com chpasswd -e, em vez de
+# usermod -p, para o hash nao ir em argv (visivel no syslog).
+CHROOT_BIN="$(command -v chroot 2>/dev/null || echo /usr/sbin/chroot)"
+# Confere no shadow do alvo se a conta tem senha utilizavel, sem
+# imprimir hash nem senha: campo vazio, "!", "*" ou com prefixo de
+# bloqueio ("!$6$...") = login impossivel.
+shadow_ok() {
+    _field="$(awk -F: -v u="$USERNAME" '$1 == u { print $2; exit }' \
+        "$TARGET/etc/shadow" 2>/dev/null)"
+    case "$_field" in
+        ''|'!'*|'*'*) return 1 ;;
+        *) return 0 ;;
+    esac
+}
+# Aplica "usuario:valor" via chroot e so retorna sucesso se o
+# chpasswd sair 0 E o shadow confirmar (nao confiar no codigo do
+# pipeline sozinho: foi o que mascarou a falha do in-target).
+# $1 = valor (texto puro ou hash), $2 = "-e" se ja for hash.
+apply_pass() {
+    if [ -n "$2" ]; then
+        printf '%s:%s\n' "$USERNAME" "$1" \
+            | "$CHROOT_BIN" "$TARGET" chpasswd -e
+    else
+        printf '%s:%s\n' "$USERNAME" "$1" \
+            | "$CHROOT_BIN" "$TARGET" chpasswd
     fi
+    _rc=$?
+    [ "$_rc" -eq 0 ] && shadow_ok
+}
+PASS_APPLIED=""
+PASS_ERROR=""
+if [ -z "$USERNAME" ]; then
+    PASS_ERROR="sem usuario do instalador (debconf vazio)"
+elif ! grep -q "^${USERNAME}:" "$TARGET/etc/passwd" 2>/dev/null; then
+    PASS_ERROR="usuario nao existe no alvo (${USER_ERROR:-sem useradd})"
+elif [ -n "$PASS_CRYPTED" ]; then
+    if apply_pass "$PASS_CRYPTED" "-e"; then
+        PASS_APPLIED="hash"
+    else
+        PASS_ERROR="chpasswd -e rc=$_rc e/ou shadow bloqueado apos aplicar"
+    fi
+elif [ -n "$PASS_PLAIN" ]; then
+    if apply_pass "$PASS_PLAIN" ""; then
+        PASS_APPLIED="chpasswd"
+    else
+        # Reserva: o chpasswd em texto puro passa pelo PAM do alvo;
+        # se o PAM do alvo falhar, gera o hash dentro do alvo com o
+        # openssl (stdin, sem debconf) e aplica com chpasswd -e, que
+        # nao usa PAM. Hash so vive em variavel na RAM do instalador.
+        _hash="$(printf '%s\n' "$PASS_PLAIN" \
+            | "$CHROOT_BIN" "$TARGET" openssl passwd -6 -stdin 2>/dev/null)"
+        case "$_hash" in
+            '$6$'*)
+                if apply_pass "$_hash" "-e"; then
+                    PASS_APPLIED="chpasswd-openssl"
+                else
+                    PASS_ERROR="chpasswd e reserva openssl falharam (rc=$_rc) e/ou shadow bloqueado"
+                fi
+                ;;
+            *)
+                PASS_ERROR="chpasswd rc=$_rc, reserva openssl indisponivel e/ou shadow bloqueado"
+                ;;
+        esac
+        _hash=""
+    fi
+elif shadow_ok; then
+    # Sem fonte de senha nesta execucao, mas a conta ja tem senha
+    # utilizavel (ex.: 2a execucao apos uma 1a que aplicou): ok.
+    PASS_APPLIED="ja-aplicada"
+else
+    PASS_ERROR="sem senha (debconf/captura vazios) e shadow bloqueado"
 fi
 PASS_PLAIN=""
+PASS_CRYPTED=""
 
 # 2. Conta live não vai para o disco da pessoa: se o usuário criado
 #    não for a conta live, remove a conta live e a home dela. (A ISO
@@ -125,7 +212,15 @@ rm -f "$TARGET/usr/share/applications/debian-installer-launcher.desktop"
 mkdir -p "$TARGET/var/log"
 {
     echo "polvo-finish-install: usuario=$USERNAME hostname=$HOSTNAME_NEW"
-    if [ -n "$PASS_APPLIED" ]; then echo "senha: aplicada via $PASS_APPLIED"; else echo "senha: NAO aplicada (debconf sem senha) - login impossivel"; fi
+    if [ -n "$USER_ERROR" ]; then echo "usuario: ERRO - $USER_ERROR"; fi
+    if [ -n "$PASS_APPLIED" ]; then echo "senha: aplicada via $PASS_APPLIED (shadow conferido)"; else echo "senha: ERRO NAO aplicada - $PASS_ERROR - login impossivel"; fi
     grep -E "^(${USERNAME}|${LIVE_USER}):" "$TARGET/etc/passwd" || true
 } >> "$TARGET/var/log/polvo-finish-install.log" 2>/dev/null || true
-echo "polvo-finish-install: ok (usuario=$USERNAME hostname=$HOSTNAME_NEW)"
+if [ -n "$PASS_APPLIED" ]; then
+    echo "polvo-finish-install: ok (usuario=$USERNAME hostname=$HOSTNAME_NEW)"
+else
+    echo "polvo-finish-install: ERRO senha nao aplicada ($PASS_ERROR); seguindo para nao abortar o finish-install" >&2
+fi
+# Sempre 0: ver o comentario no topo. Erro vira log, nao menu em loop;
+# o resto do finish-install (initramfs, mensagem final) tem que rodar.
+exit 0

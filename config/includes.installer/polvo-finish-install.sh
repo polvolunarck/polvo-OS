@@ -31,6 +31,11 @@ get() {
 USERNAME="$(get passwd/username "${POLVO_USERNAME:-}")"
 FULLNAME="$(get passwd/user-fullname "${POLVO_FULLNAME:-}")"
 PASS_CRYPTED="$(get passwd/user-password-crypted "${POLVO_PASS_CRYPTED:-}")"
+# A senha digitada nas telas fica em passwd/user-password (texto);
+# user-password-crypted so existe quando vem preseedada. Na prova
+# com rede da Fase 36 so o crypted era lido: veio vazio, o usuario
+# nasceu com shadow "!" (bloqueado) e o login era impossivel.
+PASS_PLAIN="$(get passwd/user-password "${POLVO_PASS_PLAIN:-}")"
 HOSTNAME_NEW="$(get netcfg/get_hostname "${POLVO_HOSTNAME:-polvo-os}")"
 [ -n "$HOSTNAME_NEW" ] || HOSTNAME_NEW="polvo-os"
 
@@ -38,10 +43,19 @@ HOSTNAME_NEW="$(get netcfg/get_hostname "${POLVO_HOSTNAME:-polvo-os}")"
 if [ -n "$USERNAME" ] && ! grep -q "^${USERNAME}:" "$TARGET/etc/passwd"; then
     in-target useradd -m -s /bin/bash -c "$FULLNAME" \
         -G sudo,cdrom,audio,video,plugdev,netdev,scanner "$USERNAME"
+fi
+# Senha sempre aplicada (tambem repara conta ja existente bloqueada).
+# Texto puro so transita pelo pipe do chpasswd dentro do instalador;
+# nunca vai para log nem para o disco em claro.
+PASS_APPLIED=""
+if [ -n "$USERNAME" ] && grep -q "^${USERNAME}:" "$TARGET/etc/passwd"; then
     if [ -n "$PASS_CRYPTED" ]; then
-        in-target usermod -p "$PASS_CRYPTED" "$USERNAME"
+        in-target usermod -p "$PASS_CRYPTED" "$USERNAME" && PASS_APPLIED="hash"
+    elif [ -n "$PASS_PLAIN" ]; then
+        printf '%s:%s\n' "$USERNAME" "$PASS_PLAIN" | in-target chpasswd && PASS_APPLIED="chpasswd"
     fi
 fi
+PASS_PLAIN=""
 
 # 2. Conta live não vai para o disco da pessoa: se o usuário criado
 #    não for a conta live, remove a conta live e a home dela. (A ISO
@@ -54,6 +68,9 @@ fi
 
 # 3. Idioma, teclado ABNT2 e hostname no alvo
 printf 'LANG=pt_BR.UTF-8\n' > "$TARGET/etc/default/locale"
+# /etc/locale.conf vence o default no systemd/greeter: na prova com
+# rede ele ficou LANG=C.UTF-8 e o greeter abriu em ingles.
+printf 'LANG=pt_BR.UTF-8\nLANGUAGE=pt_BR:pt\n' > "$TARGET/etc/locale.conf"
 cat > "$TARGET/etc/default/keyboard" <<'EOF'
 # KEYBOARD CONFIGURATION FILE
 XKBMODEL="pc105"
@@ -72,6 +89,11 @@ ln -sf /usr/share/zoneinfo/America/Sao_Paulo "$TARGET/etc/localtime"
 
 # 4. Fontes apt do Debian (a loja e o atualizador dependem disto).
 #    O repo de terceiros do Niri continua no arquivo dele.
+# Linha cdrom ativa no sources.list faz o apt pedir a midia
+# (prova com rede: ficou ativa junto das fontes novas).
+if [ -f "$TARGET/etc/apt/sources.list" ]; then
+    sed -i 's|^deb cdrom:|# deb cdrom:|' "$TARGET/etc/apt/sources.list"
+fi
 mkdir -p "$TARGET/etc/apt/sources.list.d"
 cat > "$TARGET/etc/apt/sources.list.d/debian.sources" <<'EOF'
 Types: deb
@@ -93,7 +115,7 @@ rm -f "$TARGET/usr/share/applications/debian-installer-launcher.desktop"
 mkdir -p "$TARGET/var/log"
 {
     echo "polvo-finish-install: usuario=$USERNAME hostname=$HOSTNAME_NEW"
-    if [ -n "$PASS_CRYPTED" ]; then echo "senha: hash do instalador aplicado"; else echo "senha: SEM hash do instalador (debconf vazio)"; fi
+    if [ -n "$PASS_APPLIED" ]; then echo "senha: aplicada via $PASS_APPLIED"; else echo "senha: NAO aplicada (debconf sem senha) - login impossivel"; fi
     grep -E "^(${USERNAME}|${LIVE_USER}):" "$TARGET/etc/passwd" || true
 } >> "$TARGET/var/log/polvo-finish-install.log" 2>/dev/null || true
 echo "polvo-finish-install: ok (usuario=$USERNAME hostname=$HOSTNAME_NEW)"

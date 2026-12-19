@@ -36,6 +36,12 @@ PASS_CRYPTED="$(get passwd/user-password-crypted "${POLVO_PASS_CRYPTED:-}")"
 # com rede da Fase 36 so o crypted era lido: veio vazio, o usuario
 # nasceu com shadow "!" (bloqueado) e o login era impossivel.
 PASS_PLAIN="$(get passwd/user-password "${POLVO_PASS_PLAIN:-}")"
+# No late_command o debconf ja nao tem a senha (user-setup consumiu);
+# quem guarda e a captura do partman/finish.d, na RAM do instalador.
+if [ -z "$PASS_PLAIN" ] && [ -f /tmp/.polvo-user-pass ]; then
+    PASS_PLAIN="$(cat /tmp/.polvo-user-pass)"
+fi
+rm -f /tmp/.polvo-user-pass
 HOSTNAME_NEW="$(get netcfg/get_hostname "${POLVO_HOSTNAME:-polvo-os}")"
 [ -n "$HOSTNAME_NEW" ] || HOSTNAME_NEW="polvo-os"
 

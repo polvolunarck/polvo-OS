@@ -10,4 +10,19 @@ if [ -d /cdrom ] && [ -d /target ]; then
     mountpoint -q /target/media/cdrom 2>/dev/null || \
         mount --bind /cdrom /target/media/cdrom || true
 fi
+# Captura a senha digitada nas telas do instalador AGORA: no
+# late_command ela ja sumiu do debconf (o user-setup consome e o
+# cdebconf nao guarda senha; provado nas provas com rede da Fase
+# 36: usuario criado com shadow "!", login impossivel). Fica so
+# na RAM do instalador (/tmp, modo 600) ate o
+# polvo-finish-install.sh aplicar via chpasswd e apagar.
+umask 077
+if command -v debconf-get >/dev/null 2>&1; then
+    _pass="$(debconf-get passwd/user-password 2>/dev/null || true)"
+    if [ -n "$_pass" ]; then
+        printf '%s' "$_pass" > /tmp/.polvo-user-pass
+        chmod 600 /tmp/.polvo-user-pass 2>/dev/null || true
+    fi
+    _pass=""
+fi
 exit 0

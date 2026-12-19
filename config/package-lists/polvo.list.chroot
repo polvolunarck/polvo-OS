@@ -264,6 +264,11 @@ debian-installer-launcher
 # /target/media/cdrom antes do passo do GRUB, entao ele nao pede
 # para "inserir o disco" nem precisa de rede.
 dbus-x11
+# Fase 36 (prova fecho3): sem dbus-user-session nao ha dbus.service
+# de usuario; no sistema instalado o gnome-session morria sem bus
+# de sessao ("Unit dbus.service not found") e voltava ao greeter,
+# mesmo com a senha certa. No live o dbus-launch do Xsession mascarava.
+dbus-user-session
 grub-efi-amd64-bin
 grub-pc-bin
 grub-common

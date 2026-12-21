@@ -66,4 +66,9 @@ mv /etc/apt/preferences.d/polvo-kernel /usr/share/polvo/polvo-kernel
 # apt exit 100 na etapa binaria). No live vale o sources.list;
 # o finish-install escreve o debian.sources no instalado.
 mv /etc/apt/sources.list.d/debian.sources /usr/share/polvo/debian.sources
+# O postinst do polvo-os-config comentou as linhas Debian do
+# sources.list (o debian.sources cobria); sem ele, descomenta,
+# senao a etapa binaria fica sem fonte Debian (exit 100).
+sed -i 's|^# deb http://deb.debian.org|deb http://deb.debian.org|; s|^# deb http://security.debian.org|deb http://security.debian.org|' \
+    /etc/apt/sources.list
 echo "0210-polvo-fase38-atualizador: ok (fase $FASE)"

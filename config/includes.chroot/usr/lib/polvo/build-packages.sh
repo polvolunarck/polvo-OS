@@ -23,6 +23,10 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 mkdeb() { # $1 = dir da arvore (com DEBIAN/control)
+    # umask do build (0007) deixaria a chave 660 e o _apt nao
+    # conseguiria ler o keyring (assinatura recusada, provado VM)
+    find "$1" -type d -exec chmod 755 {} +
+    find "$1" -type f -exec chmod a+r {} +
     chmod 755 "$1" "$1/DEBIAN"
     dpkg-deb --build --root-owner-group "$1" "$OUT" >/dev/null
 }
@@ -187,6 +191,10 @@ fi
 # Linha cdrom ativa faria o apt pedir a midia.
 if [ -f /etc/apt/sources.list ]; then
     sed -i 's|^deb cdrom:|# deb cdrom:|' /etc/apt/sources.list || true
+    # debian.sources ja cobre o Debian; linha duplicada no
+    # sources.list (live) so gera aviso do apt
+    sed -i 's|^deb http://deb.debian.org|# deb http://deb.debian.org|; s|^deb http://security.debian.org|# deb http://security.debian.org|' \
+        /etc/apt/sources.list || true
 fi
 exit 0
 EOS

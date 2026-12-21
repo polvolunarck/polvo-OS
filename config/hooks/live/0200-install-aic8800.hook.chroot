@@ -302,6 +302,8 @@ set -e
 depmod -a $KVER 2>/dev/null || true
 exit 0
 EOF2
+find "$PKGROOT" -type d -exec chmod 755 {} +
+find "$PKGROOT" -type f -exec chmod a+r {} +
 chmod 755 "$PKGROOT" "$PKGROOT/DEBIAN" "$PKGROOT/DEBIAN/postinst"
 dpkg-deb --build --root-owner-group "$PKGROOT" /root/polvo-debs >/dev/null \
     || die "falha ao empacotar polvo-aic8800dc-$KVER"

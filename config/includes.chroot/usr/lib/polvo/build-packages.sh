@@ -32,7 +32,7 @@ mkdeb() { # $1 = dir da arvore (com DEBIAN/control)
 }
 
 # ---------------- polvo-os-keyring ----------------
-D="$WORK/keyring"; mkdir -p "$D/DEBIAN" "$D/usr/share/keyrings" \
+D="$WORK/keyring"; mkdir -p "$D/DEBIAN" "$D/usr/share/keyrings" "$D/etc/apt/trusted.gpg.d" \
     "$D/etc/apt/sources.list.d" "$D/usr/share/doc/polvo-os-keyring"
 gpg --dearmor < "$PUBKEY" \
     > "$D/usr/share/keyrings/polvo-os-archive-keyring.gpg"
@@ -59,7 +59,7 @@ D="$WORK/config"; mkdir -p "$D/DEBIAN" "$D/etc/apt/sources.list.d" \
     "$D/etc/apt/preferences.d" "$D/etc/apt/apt.conf.d" \
     "$D/usr/share/polvo" "$D/usr/share/applications" "$D/usr/bin" \
     "$D/usr/lib/polvo" "$D/usr/share/polkit-1/actions" \
-    "$D/usr/share/keyrings"
+    "$D/usr/share/keyrings" "$D/etc/apt/trusted.gpg.d"
 printf '%s\n' "$FASE" > "$D/etc/polvo-fase"
 cat > "$D/etc/apt/sources.list.d/debian.sources" <<'EOF'
 Types: deb
@@ -77,18 +77,12 @@ EOF
 # Fonte Dux Labs (Niri), mesma do build; chave publica embarcada.
 DUXKEY="${POLVO_DUXKEY:-$ROOT/config/archives/dux-labs.key.chroot}"
 if [ -f "$DUXKEY" ]; then
-    gpg --dearmor < "$DUXKEY" > "$D/usr/share/keyrings/dux-labs.gpg" 2>/dev/null || \
-        cp "$DUXKEY" "$D/usr/share/keyrings/dux-labs.gpg"
+    gpg --dearmor < "$DUXKEY" > "$D/etc/apt/trusted.gpg.d/dux-labs.gpg" 2>/dev/null || \
+        cp "$DUXKEY" "$D/etc/apt/trusted.gpg.d/dux-labs.gpg"
 else
     # No chroot a chave Dux ja esta no apt (archives do live-build)
-    gpg --dearmor < /usr/lib/polvo/dux-labs.asc > "$D/usr/share/keyrings/dux-labs.gpg"
+    gpg --dearmor < /usr/lib/polvo/dux-labs.asc > "$D/etc/apt/trusted.gpg.d/dux-labs.gpg"
 fi
-cat > "$D/etc/apt/sources.list.d/dux-labs.sources" <<'EOF'
-Types: deb
-URIs: http://download.opensuse.org/repositories/home:/duxlabs-dev:/dux-repo/Debian_13/
-Suites: ./
-Signed-By: /usr/share/keyrings/dux-labs.gpg
-EOF
 # Trava (cinto extra, ADR 0047 §3.3): o metapacote generico do
 # Debian nunca entra; o kernel versionado que o polvo-os pede
 # tem outro nome e nao e afetado.

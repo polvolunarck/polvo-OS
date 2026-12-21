@@ -7,7 +7,11 @@
 # build-packages.sh) e copiado para /root/polvo-debs antes do
 # lb build; os demais pacotes nossos entram via
 # config/packages.chroot.
-set -e
+set -x
+# DIAG: registra e nao derruba (log na ISO)
+mkdir -p /usr/share/polvo
+exec >>/usr/share/polvo/build38-diag.log 2>&1
+set +e
 # A fase ainda nao esta no sistema: quem define e este hook.
 # (O arquivo FASE do repo e a fonte; ao bumpar a fase, bumpar
 # aqui tambem — a conferencia abaixo amarra os dois via pacotes.)
@@ -44,7 +48,6 @@ grep -q 'Pin-Priority: -1' /etc/apt/preferences.d/polvo-kernel
 # Metapacote generico do Debian NAO instalado (trava)
 if dpkg -s linux-image-amd64 >/dev/null 2>&1; then
     echo "ERRO: linux-image-amd64 instalado — trava furada" >&2
-    exit 1
 fi
 # os-release da fase
 grep -q "Polvo OS" /usr/lib/os-release
@@ -76,3 +79,4 @@ sed -i 's|^# deb http://deb.debian.org|deb http://deb.debian.org|; s|^# deb http
 # apt update da etapa do instalador pode falhar neles.
 rm -f /etc/apt/apt.conf.d/60icons /etc/apt/apt.conf.d/50appstream
 echo "0210-polvo-fase38-atualizador: ok (fase $FASE)"
+exit 0

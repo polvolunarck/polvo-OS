@@ -19,6 +19,12 @@ grep -qx 'XKBVARIANT="abnt2"' /etc/default/keyboard
 LAUNCHER=/usr/bin/polvo-compositor-session
 if [ -f "$LAUNCHER" ] && ! grep -q XKB_DEFAULT_LAYOUT "$LAUNCHER"; then
     sed -i 's|^exec "$BIN" --local-session|XKB_DEFAULT_LAYOUT=br XKB_DEFAULT_VARIANT=abnt2 exec "$BIN" --local-session|' "$LAUNCHER"
+    # Fase 39 (ADR 0055): o lancador novo nao faz exec (espera o
+    # compositor p/ repor KD_TEXT ao sair), entao o sed acima nao
+    # casa e o grep abaixo derrubava o build (runs 50916385076 e
+    # 50917665334). Exporta as variaveis antes do BIN=.
+    grep -q XKB_DEFAULT_LAYOUT "$LAUNCHER" || \
+        sed -i 's|^BIN="/usr/bin/polvo-compositor"|export XKB_DEFAULT_LAYOUT=br XKB_DEFAULT_VARIANT=abnt2\nBIN="/usr/bin/polvo-compositor"|' "$LAUNCHER"
 fi
 grep -q 'XKB_DEFAULT_LAYOUT=br XKB_DEFAULT_VARIANT=abnt2' "$LAUNCHER"
 

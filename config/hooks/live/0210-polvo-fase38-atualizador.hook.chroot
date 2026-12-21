@@ -7,11 +7,7 @@
 # build-packages.sh) e copiado para /root/polvo-debs antes do
 # lb build; os demais pacotes nossos entram via
 # config/packages.chroot.
-set -x
-# DIAG: registra e nao derruba (log na ISO)
-mkdir -p /usr/share/polvo
-exec >>/usr/share/polvo/build38-diag.log 2>&1
-set +e
+set -ex
 # A fase ainda nao esta no sistema: quem define e este hook.
 # (O arquivo FASE do repo e a fonte; ao bumpar a fase, bumpar
 # aqui tambem — a conferencia abaixo amarra os dois via pacotes.)
@@ -23,16 +19,30 @@ if [ ! -f "$META" ]; then
     # Workflow sem o passo de pacotes (edicao de workflow exige
     # editor web): gera os .deb aqui dentro do chroot e instala.
     POLVO_FASE="$FASE" sh /usr/lib/polvo/build-packages.sh /root/polvo-debs
+    # NAO instalar o polvo-desktop +polvo$FASE aqui: a etapa
+    # binaria do live-build reinstala o .deb antigo 0.1.0-1 de
+    # config/packages.chroot e o apt tenta DOWNGRADE removendo
+    # o metapacote (run 50783965725, exit 100; pin nao salva
+    # arquivo explicito, provado em sandbox apt). O conteudo
+    # dos dois .deb e identico, so muda a versao: o +polvo$FASE
+    # fica em /root/polvo-debs p/ o pool/bootstrap e entra como
+    # atualizacao normal quando o repo apt existir. Se um dia o
+    # workflow trocar o .deb de packages.chroot pelo versionado,
+    # ele ja nasce instalado e a conferencia abaixo aceita.
     dpkg -i /root/polvo-debs/polvo-os-keyring_*.deb \
-            /root/polvo-debs/polvo-os-config_*.deb \
-            /root/polvo-debs/polvo-desktop_*.deb
+            /root/polvo-debs/polvo-os-config_*.deb
 fi
 dpkg -i "$META"
 # Conjunto registrado no dpkg, versoes da fase
 test "$(dpkg-query -W -f='${Version}' polvo-os)" = "$FASE"
 test "$(dpkg-query -W -f='${Version}' polvo-os-config)" = "$FASE"
 test "$(dpkg-query -W -f='${Version}' polvo-os-keyring)" = "$FASE"
-test "$(dpkg-query -W -f='${Version}' polvo-desktop)" = "0.1.0+polvo$FASE"
+case "$(dpkg-query -W -f='${Version}' polvo-desktop)" in
+    0.1.0-1|"0.1.0+polvo$FASE") ;;
+    *) echo "ERRO: versao inesperada do polvo-desktop" >&2; exit 1 ;;
+esac
+test -f "/root/polvo-debs/polvo-desktop_0.1.0+polvo${FASE}_amd64.deb" \
+    || test "$(dpkg-query -W -f='${Version}' polvo-desktop)" = "0.1.0+polvo$FASE"
 dpkg -s "polvo-aic8800dc-$KERNEL" >/dev/null
 dpkg -s "linux-image-$KERNEL" >/dev/null
 # Botao Atualizar: PackageKit + lancador + loja
@@ -48,6 +58,7 @@ grep -q 'Pin-Priority: -1' /etc/apt/preferences.d/polvo-kernel
 # Metapacote generico do Debian NAO instalado (trava)
 if dpkg -s linux-image-amd64 >/dev/null 2>&1; then
     echo "ERRO: linux-image-amd64 instalado — trava furada" >&2
+    exit 1
 fi
 # os-release da fase
 grep -q "Polvo OS" /usr/lib/os-release
@@ -70,10 +81,17 @@ mv /etc/apt/preferences.d/polvo-kernel /usr/share/polvo/polvo-kernel
 # o finish-install escreve o debian.sources no instalado.
 mv /etc/apt/sources.list.d/debian.sources /usr/share/polvo/debian.sources
 # O postinst do polvo-os-config comentou as linhas Debian do
-# sources.list (o debian.sources cobria); sem ele, descomenta,
-# senao a etapa binaria fica sem fonte Debian (exit 100).
-sed -i 's|^# deb http://deb.debian.org|deb http://deb.debian.org|; s|^# deb http://security.debian.org|deb http://security.debian.org|' \
-    /etc/apt/sources.list
+# sources.list (o debian.sources cobria); sem ele, descomenta.
+# Guardado: no chroot do live-build o sources.list pode nem
+# existir (fontes em sources.list.d) e o sed sem guarda derrubou
+# o hook estrito (run 50781893575: "sed: can't read
+# /etc/apt/sources.list", exit 1). Sem o arquivo nao ha linha
+# comentada p/ restaurar; a etapa binaria recoloca as fontes
+# .binary dela.
+if [ -f /etc/apt/sources.list ]; then
+    sed -i 's|^# deb http://deb.debian.org|deb http://deb.debian.org|; s|^# deb http://security.debian.org|deb http://security.debian.org|' \
+        /etc/apt/sources.list
+fi
 # DEP-11/icones do apt (appstream/apt-config-icons, deps do
 # plugin-deb): o repo flat do Dux nao tem esses indices e o
 # apt update da etapa do instalador pode falhar neles.

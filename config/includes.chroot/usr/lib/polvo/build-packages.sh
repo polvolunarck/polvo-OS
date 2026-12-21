@@ -254,12 +254,19 @@ cat > "$D/usr/share/metainfo/org.polvo.os.metainfo.xml" <<EOF
   <releases><release version="$FASE"/></releases>
 </component>
 EOF
+# polvo-desktop >= 0.1.0-1 (nao +polvo$FASE): na ISO o desktop
+# instalado e o .deb base de config/packages.chroot e a etapa
+# binaria do live-build o reinstala; exigir +polvo$FASE fazia o
+# apt tentar downgrade removendo este metapacote (run
+# 50783965725). O .deb +polvo$FASE (conteudo identico) vai p/ o
+# pool e entra como atualizacao normal. Apertar p/ +polvo$FASE
+# quando o .deb base de packages.chroot ja for o versionado.
 cat > "$D/DEBIAN/control" <<EOF
 Package: polvo-os
 Version: $FASE
 Architecture: all
 Maintainer: Polvo OS <polvo-os@localhost>
-Depends: linux-image-$KERNEL, polvo-aic8800dc-$KERNEL, polvo-os-config (= $FASE), polvo-os-keyring (>= $FASE), polvo-desktop (>= 0.1.0+polvo$FASE), packagekit, gnome-software, gnome-software-plugin-deb
+Depends: linux-image-$KERNEL, polvo-aic8800dc-$KERNEL, polvo-os-config (= $FASE), polvo-os-keyring (>= $FASE), polvo-desktop (>= 0.1.0-1), packagekit, gnome-software, gnome-software-plugin-deb
 Conflicts: linux-image-amd64
 Description: Polvo OS — Fase $FASE (metapacote)
  Marcador da fase e trava kernel x driver Wi-Fi: kernel novo

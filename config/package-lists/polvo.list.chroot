@@ -172,6 +172,15 @@ flatpak
 # levantamento: +530 MiB (Qt WebEngine), inviável.
 gnome-software
 gnome-software-plugin-flatpak
+# Fase 38: PackageKit + plugin deb fazem a loja enxergar
+# atualizacoes .deb do sistema (botao Atualizar, offline
+# update). O plugin-flatpak satisfazia a dependencia generica
+# da loja, mas nao mostra .deb. Medido contra o conjunto da
+# Fase 37 (fecho com recommends desligado): +8,6 MiB
+# instalados no total (packagekit 3,1 + plugin-deb/appstream/
+# perl-gtk o resto).
+packagekit
+gnome-software-plugin-deb
 pavucontrol
 pipewire
 wireplumber

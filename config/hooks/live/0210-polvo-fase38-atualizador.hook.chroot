@@ -1,0 +1,44 @@
+#!/bin/sh
+# Fase 38 — sistema de atualizacoes. Roda depois do hook 0200
+# (driver ja como pacote). Instala o metapacote polvo-os, que
+# amarra kernel + driver + config + keyring + desktop (trava
+# kernel x driver, ADR 0047 §3), e confere o conjunto.
+# O .deb do metapacote e gerado pelo workflow (packages/
+# build-packages.sh) e copiado para /root/polvo-debs antes do
+# lb build; os demais pacotes nossos entram via
+# config/packages.chroot.
+set -e
+FASE="$(cat /etc/polvo-fase)"
+KERNEL="6.12.117+deb13-amd64"
+META="/root/polvo-debs/polvo-os_${FASE}_all.deb"
+test -f "$META"
+dpkg -i "$META"
+# Conjunto registrado no dpkg, versoes da fase
+test "$(dpkg-query -W -f='${Version}' polvo-os)" = "$FASE"
+test "$(dpkg-query -W -f='${Version}' polvo-os-config)" = "$FASE"
+test "$(dpkg-query -W -f='${Version}' polvo-os-keyring)" = "$FASE"
+test "$(dpkg-query -W -f='${Version}' polvo-desktop)" = "0.1.0+polvo$FASE"
+dpkg -s "polvo-aic8800dc-$KERNEL" >/dev/null
+dpkg -s "linux-image-$KERNEL" >/dev/null
+# Botao Atualizar: PackageKit + lancador + loja
+dpkg -s packagekit >/dev/null
+test -x /usr/bin/polvo-atualizar
+test -f /usr/share/applications/polvo-atualizar.desktop
+test -f /usr/share/metainfo/org.polvo.os.metainfo.xml
+# Fontes e trava
+test -f /etc/apt/sources.list.d/polvo.sources
+test -f /etc/apt/sources.list.d/debian.sources
+test -f /usr/share/keyrings/polvo-os-archive-keyring.gpg
+grep -q 'Pin-Priority: -1' /etc/apt/preferences.d/polvo-kernel
+# Metapacote generico do Debian NAO instalado (trava)
+if dpkg -s linux-image-amd64 >/dev/null 2>&1; then
+    echo "ERRO: linux-image-amd64 instalado — trava furada" >&2
+    exit 1
+fi
+# os-release da fase
+grep -q "Polvo OS" /usr/lib/os-release
+# Timers do apt: fora no live, ligados no instalado (drop-in
+# ConditionKernelCommandLine=!boot=live ja existe da Fase 26)
+grep -q 'ConditionKernelCommandLine=!boot=live' \
+    /etc/systemd/system/apt-daily.timer.d/10-polvo-live.conf
+echo "0210-polvo-fase38-atualizador: ok (fase $FASE)"

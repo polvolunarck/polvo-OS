@@ -260,6 +260,60 @@ grep -q "aic_load_fw" /etc/modprobe.d/aic8800.conf \
 # update-initramfs aqui — o live-build gera o initramfs na etapa binária.
 # Se um dia o Wi-Fi for necessário durante a instalação, reavaliar.
 
+# ------------------------------------------------- Fase 38: driver como pacote
+# O driver vira polvo-aic8800dc-<kernel> (trava kernel x driver,
+# ADR 0047 §3): o metapacote polvo-os depende dos dois juntos.
+# Empacota os arquivos ja instalados e conferidos acima e
+# instala o .deb por cima (registra dono no dpkg). O .deb fica
+# em /root/polvo-debs para o workflow anexar na release e para
+# bootstrap manual de instalacao antiga.
+FASE38="$(cat /etc/polvo-fase 2>/dev/null || echo 38)"
+PKGROOT="$(mktemp -d)"
+mkdir -p "$PKGROOT/DEBIAN" \
+    "$PKGROOT/usr/lib/modules/$KVER/$MODDESTDIR_REL" \
+    "$PKGROOT/usr/lib/firmware" "$PKGROOT/usr/lib/udev/rules.d" \
+    /root/polvo-debs
+install -m 644 "$MODDESTDIR/aic8800_fdrv.ko" \
+    "$PKGROOT/usr/lib/modules/$KVER/$MODDESTDIR_REL/"
+install -m 644 "$MODDESTDIR/aic_load_fw.ko" \
+    "$PKGROOT/usr/lib/modules/$KVER/$MODDESTDIR_REL/"
+cp -r /lib/firmware/aic8800DC /lib/firmware/aic8800D80 \
+    "$PKGROOT/usr/lib/firmware/"
+install -m 644 /usr/lib/udev/rules.d/aic.rules \
+    "$PKGROOT/usr/lib/udev/rules.d/aic.rules"
+if [ -f "/etc/usb_modeswitch.d/1111:1111" ]; then
+    mkdir -p "$PKGROOT/etc/usb_modeswitch.d"
+    install -m 644 "/etc/usb_modeswitch.d/1111:1111" \
+        "$PKGROOT/etc/usb_modeswitch.d/1111:1111"
+fi
+cat > "$PKGROOT/DEBIAN/control" <<EOF2
+Package: polvo-aic8800dc-$KVER
+Version: $FASE38
+Architecture: amd64
+Maintainer: Polvo OS <polvo-os@localhost>
+Depends: linux-image-$KVER
+Description: Driver Wi-Fi AIC8800DC para o kernel $KVER
+ Modulo aic8800_fdrv/aic_load_fw compilado para este kernel
+ exato, firmware aic8800DC/aic8800D80 e regra udev.
+EOF2
+cat > "$PKGROOT/DEBIAN/postinst" <<EOF2
+#!/bin/sh
+set -e
+depmod -a $KVER 2>/dev/null || true
+exit 0
+EOF2
+chmod 755 "$PKGROOT" "$PKGROOT/DEBIAN" "$PKGROOT/DEBIAN/postinst"
+dpkg-deb --build --root-owner-group "$PKGROOT" /root/polvo-debs >/dev/null \
+    || die "falha ao empacotar polvo-aic8800dc-$KVER"
+rm -rf "$PKGROOT"
+DRIVER_DEB="/root/polvo-debs/polvo-aic8800dc-${KVER}_${FASE38}_amd64.deb"
+[ -f "$DRIVER_DEB" ] || die "deb do driver nao gerado: $DRIVER_DEB"
+dpkg -i "$DRIVER_DEB" >> "$LOG" 2>&1 \
+    || die "dpkg -i do driver falhou — ver $LOG"
+dpkg -s "polvo-aic8800dc-$KVER" >/dev/null \
+    || die "pacote do driver nao registrado no dpkg"
+log "pacote polvo-aic8800dc-$KVER $FASE38 instalado e guardado em /root/polvo-debs"
+
 # ------------------------------------------------- limpar ferramentas de build
 # Remover headers e toolchain: sem isto a ISO engordaria centenas de MB
 # e o Polvo OS deixaria de ser leve. O módulo já compilado NÃO depende

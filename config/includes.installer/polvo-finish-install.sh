@@ -213,6 +213,11 @@ if [ -f "$TARGET/usr/share/polvo/polvo.sources" ]; then
     cp "$TARGET/usr/share/polvo/polvo.sources" \
         "$TARGET/etc/apt/sources.list.d/polvo.sources" || true
 fi
+if [ -f "$TARGET/usr/share/polvo/polvo-kernel" ]; then
+    mkdir -p "$TARGET/etc/apt/preferences.d"
+    cp "$TARGET/usr/share/polvo/polvo-kernel" \
+        "$TARGET/etc/apt/preferences.d/polvo-kernel" || true
+fi
 
 # 5. Atalho "Instalar" não fica no sistema já instalado
 rm -f "$TARGET/usr/share/applications/debian-installer-launcher.desktop"

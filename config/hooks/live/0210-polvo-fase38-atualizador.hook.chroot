@@ -7,8 +7,8 @@
 # build-packages.sh) e copiado para /root/polvo-debs antes do
 # lb build; os demais pacotes nossos entram via
 # config/packages.chroot.
-set -e
-echo BISECT-0210-DESLIGADO; exit 0
+set -x
+exec > /tmp/hook0210.log 2>&1
 # A fase ainda nao esta no sistema: quem define e este hook.
 # (O arquivo FASE do repo e a fonte; ao bumpar a fase, bumpar
 # aqui tambem — a conferencia abaixo amarra os dois via pacotes.)
@@ -33,7 +33,7 @@ test "$(dpkg-query -W -f='${Version}' polvo-desktop)" = "0.1.0+polvo$FASE"
 dpkg -s "polvo-aic8800dc-$KERNEL" >/dev/null
 dpkg -s "linux-image-$KERNEL" >/dev/null
 # Botao Atualizar: PackageKit + lancador + loja
-# BISECT-F38 dpkg -s packagekit
+dpkg -s packagekit >/dev/null
 test -x /usr/bin/polvo-atualizar
 test -f /usr/share/applications/polvo-atualizar.desktop
 test -f /usr/share/metainfo/org.polvo.os.metainfo.xml
@@ -54,3 +54,4 @@ grep -q "Polvo OS" /usr/lib/os-release
 grep -q 'ConditionKernelCommandLine=!boot=live' \
     /etc/systemd/system/apt-daily.timer.d/10-polvo-live.conf
 echo "0210-polvo-fase38-atualizador: ok (fase $FASE)"
+mkdir -p /usr/share/polvo; cp /tmp/hook0210.log /usr/share/polvo/hook0210.log 2>/dev/null || true

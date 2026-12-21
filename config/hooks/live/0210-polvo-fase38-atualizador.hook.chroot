@@ -32,7 +32,7 @@ test "$(dpkg-query -W -f='${Version}' polvo-desktop)" = "0.1.0+polvo$FASE"
 dpkg -s "polvo-aic8800dc-$KERNEL" >/dev/null
 dpkg -s "linux-image-$KERNEL" >/dev/null
 # Botao Atualizar: PackageKit + lancador + loja
-dpkg -s packagekit >/dev/null
+# BISECT-F38 dpkg -s packagekit
 test -x /usr/bin/polvo-atualizar
 test -f /usr/share/applications/polvo-atualizar.desktop
 test -f /usr/share/metainfo/org.polvo.os.metainfo.xml

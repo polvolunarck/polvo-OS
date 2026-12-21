@@ -61,4 +61,9 @@ mv /etc/apt/sources.list.d/polvo.sources /usr/share/polvo/polvo.sources
 # Idem o pin -1 do linux-image-amd64: a etapa binaria do
 # live-build pode pedir esse metapacote e o pin derruba o apt.
 mv /etc/apt/preferences.d/polvo-kernel /usr/share/polvo/polvo-kernel
+# Idem debian.sources: Signed-By conflita com as fontes que o
+# live-build mantem no sources.list (mesma URI sem Signed-By =
+# apt exit 100 na etapa binaria). No live vale o sources.list;
+# o finish-install escreve o debian.sources no instalado.
+mv /etc/apt/sources.list.d/debian.sources /usr/share/polvo/debian.sources
 echo "0210-polvo-fase38-atualizador: ok (fase $FASE)"

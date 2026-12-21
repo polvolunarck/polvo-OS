@@ -8,6 +8,7 @@
 # lb build; os demais pacotes nossos entram via
 # config/packages.chroot.
 set -e
+echo BISECT-0210-DESLIGADO; exit 0
 # A fase ainda nao esta no sistema: quem define e este hook.
 # (O arquivo FASE do repo e a fonte; ao bumpar a fase, bumpar
 # aqui tambem — a conferencia abaixo amarra os dois via pacotes.)

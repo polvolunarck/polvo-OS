@@ -8,10 +8,21 @@
 # lb build; os demais pacotes nossos entram via
 # config/packages.chroot.
 set -e
+# A fase ainda nao esta no sistema: quem define e este hook.
+# (O arquivo FASE do repo e a fonte; ao bumpar a fase, bumpar
+# aqui tambem — a conferencia abaixo amarra os dois via pacotes.)
 FASE="$(cat /etc/polvo-fase)"
 KERNEL="6.12.117+deb13-amd64"
+mkdir -p /root/polvo-debs
 META="/root/polvo-debs/polvo-os_${FASE}_all.deb"
-test -f "$META"
+if [ ! -f "$META" ]; then
+    # Workflow sem o passo de pacotes (edicao de workflow exige
+    # editor web): gera os .deb aqui dentro do chroot e instala.
+    POLVO_FASE="$FASE" sh /usr/lib/polvo/build-packages.sh /root/polvo-debs
+    dpkg -i /root/polvo-debs/polvo-os-keyring_*.deb \
+            /root/polvo-debs/polvo-os-config_*.deb \
+            /root/polvo-debs/polvo-desktop_*.deb
+fi
 dpkg -i "$META"
 # Conjunto registrado no dpkg, versoes da fase
 test "$(dpkg-query -W -f='${Version}' polvo-os)" = "$FASE"

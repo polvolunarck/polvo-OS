@@ -9,7 +9,13 @@
 set -eu
 OUT="${1:?uso: build-packages.sh <dir-saida>}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-FASE="$(tr -d '[:space:]' < "$ROOT/FASE")"
+# No chroot (hook 0210, sem workflow novo) nao ha arquivo FASE:
+# a fase vem de /etc/polvo-fase ou da variavel POLVO_FASE.
+if [ -n "${POLVO_FASE:-}" ]; then FASE="$POLVO_FASE"
+elif [ -f "$ROOT/FASE" ]; then FASE="$(tr -d '[:space:]' < "$ROOT/FASE")"
+else FASE="$(tr -d '[:space:]' < /etc/polvo-fase)"; fi
+PUBKEY="${POLVO_PUBKEY:-$ROOT/packages/polvo-os-archive-keyring.asc}"
+[ -f "$PUBKEY" ] || PUBKEY=/usr/lib/polvo/polvo-os-archive-keyring.asc
 KERNEL="6.12.117+deb13-amd64"
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
@@ -24,7 +30,7 @@ mkdeb() { # $1 = dir da arvore (com DEBIAN/control)
 # ---------------- polvo-os-keyring ----------------
 D="$WORK/keyring"; mkdir -p "$D/DEBIAN" "$D/usr/share/keyrings" \
     "$D/etc/apt/sources.list.d" "$D/usr/share/doc/polvo-os-keyring"
-gpg --dearmor < "$ROOT/packages/polvo-os-archive-keyring.asc" \
+gpg --dearmor < "$PUBKEY" \
     > "$D/usr/share/keyrings/polvo-os-archive-keyring.gpg"
 cat > "$D/etc/apt/sources.list.d/polvo.sources" <<'EOF'
 Types: deb
@@ -65,10 +71,14 @@ Components: main contrib non-free non-free-firmware
 Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 EOF
 # Fonte Dux Labs (Niri), mesma do build; chave publica embarcada.
-gpg --dearmor < "$ROOT/config/archives/dux-labs.key.chroot" \
-    > "$D/usr/share/keyrings/dux-labs.gpg" 2>/dev/null || \
-    cp "$ROOT/config/archives/dux-labs.key.chroot" \
-       "$D/usr/share/keyrings/dux-labs.gpg"
+DUXKEY="${POLVO_DUXKEY:-$ROOT/config/archives/dux-labs.key.chroot}"
+if [ -f "$DUXKEY" ]; then
+    gpg --dearmor < "$DUXKEY" > "$D/usr/share/keyrings/dux-labs.gpg" 2>/dev/null || \
+        cp "$DUXKEY" "$D/usr/share/keyrings/dux-labs.gpg"
+else
+    # No chroot a chave Dux ja esta no apt (archives do live-build)
+    gpg --dearmor < /usr/lib/polvo/dux-labs.asc > "$D/usr/share/keyrings/dux-labs.gpg"
+fi
 cat > "$D/etc/apt/sources.list.d/dux-labs.sources" <<'EOF'
 Types: deb
 URIs: http://download.opensuse.org/repositories/home:/duxlabs-dev:/dux-repo/Debian_13/
@@ -197,9 +207,31 @@ mkdeb "$D"
 # ---------------- polvo-desktop versionado ----------------
 # Reempacota o .deb commitado so trocando a versao (sai do
 # 0.1.0-1 congelado; o apt passa a enxergar atualizacao).
-SRC_DEB="$(ls "$ROOT"/config/packages.chroot/polvo-desktop_*.deb | head -1)"
+SRC_DEB="$(ls "$ROOT"/config/packages.chroot/polvo-desktop_*.deb 2>/dev/null | head -1)"
 mkdir -p "$WORK/desktop"
-dpkg-deb -R "$SRC_DEB" "$WORK/desktop"
+if [ -n "$SRC_DEB" ]; then
+    dpkg-deb -R "$SRC_DEB" "$WORK/desktop"
+else
+    # No chroot: reempacota a partir dos arquivos ja instalados
+    # (lista do dpkg), sem precisar do .deb original.
+    mkdir -p "$WORK/desktop/DEBIAN"
+    dpkg-query -L polvo-desktop | while IFS= read -r f; do
+        if [ -f "$f" ] && [ ! -L "$f" ]; then
+            mkdir -p "$WORK/desktop$(dirname "$f")"
+            cp -p "$f" "$WORK/desktop$f"
+        elif [ -L "$f" ]; then
+            mkdir -p "$WORK/desktop$(dirname "$f")"
+            cp -P "$f" "$WORK/desktop$f"
+        fi
+    done
+    dpkg-query -s polvo-desktop | sed -n '1,/^Description:/p' \
+        | grep -vE '^(Status|Conffiles):' > "$WORK/desktop/DEBIAN/control"
+    for sc in postinst prerm postrm; do
+        [ -f "/var/lib/dpkg/info/polvo-desktop.$sc" ] && \
+            cp "/var/lib/dpkg/info/polvo-desktop.$sc" "$WORK/desktop/DEBIAN/$sc" && \
+            chmod 755 "$WORK/desktop/DEBIAN/$sc"
+    done
+fi
 sed -i "s/^Version:.*/Version: 0.1.0+polvo$FASE/" \
     "$WORK/desktop/DEBIAN/control"
 mkdeb "$WORK/desktop"

@@ -265,7 +265,7 @@ Package: polvo-os
 Version: $FASE
 Architecture: all
 Maintainer: Polvo OS <polvo-os@localhost>
-Depends: linux-image-$KERNEL, polvo-aic8800dc-$KERNEL, polvo-os-config (= $FASE), polvo-os-keyring (>= $FASE), polvo-desktop (>= 0.1.0+polvo$FASE), gnome-software
+Depends: linux-image-$KERNEL, polvo-aic8800dc-$KERNEL, polvo-os-config (= $FASE), polvo-os-keyring (>= $FASE), polvo-desktop (>= 0.1.0+polvo$FASE), packagekit, gnome-software, gnome-software-plugin-deb
 Conflicts: linux-image-amd64
 Description: Polvo OS — Fase $FASE (metapacote)
  Marcador da fase e trava kernel x driver Wi-Fi: kernel novo

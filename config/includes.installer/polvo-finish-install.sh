@@ -206,6 +206,14 @@ Components: main contrib non-free non-free-firmware
 Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
 EOF
 
+# Fonte apt do Polvo OS: guardada na imagem pelo hook 0210
+# (ativa no chroot quebraria o apt da etapa binaria do
+# live-build enquanto o repo publico nao existe).
+if [ -f "$TARGET/usr/share/polvo/polvo.sources" ]; then
+    cp "$TARGET/usr/share/polvo/polvo.sources" \
+        "$TARGET/etc/apt/sources.list.d/polvo.sources" || true
+fi
+
 # 5. Atalho "Instalar" não fica no sistema já instalado
 rm -f "$TARGET/usr/share/applications/debian-installer-launcher.desktop"
 

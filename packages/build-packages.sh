@@ -148,6 +148,9 @@ set -x
 export DEBIAN_FRONTEND=noninteractive
 dpkg --configure -a
 apt-get -f install -y
+# se o reparo removeu o metapacote (config meio-atualizado),
+# traz ele de volta: sem polvo-os a trava some
+apt-get install -y --no-install-recommends polvo-os || true
 apt-get check
 EOS
 chmod 755 "$D/usr/lib/polvo/polvo-reparar"

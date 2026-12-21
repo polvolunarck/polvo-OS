@@ -179,8 +179,7 @@ gnome-software-plugin-flatpak
 # Fase 37 (fecho com recommends desligado): +8,6 MiB
 # instalados no total (packagekit 3,1 + plugin-deb/appstream/
 # perl-gtk o resto).
-packagekit
-gnome-software-plugin-deb
+# BISECT-F38 packagekit gnome-software-plugin-deb
 pavucontrol
 pipewire
 wireplumber
